@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "build:vendor": "node scripts/build-vendor.mjs",
-    "postbuild": "node scripts/test-sandhi-ui.mjs && node scripts/test-samasa-ui.mjs && node scripts/test-tinanta-ui.mjs"
+    "postbuild": "node scripts/test-sandhi-ui.mjs && node scripts/test-samasa-ui.mjs && node scripts/test-tinanta-ui.mjs && node scripts/test-subanta-ui.mjs && node scripts/test-canon-ui.mjs"
   },
   "dependencies": {
     "ninada": "^5.1.2",
