@@ -548,6 +548,7 @@
   <main class="container">
     <div class="tablist" role="tablist" aria-label="Sanskrit Engine Tools">
       <button type="button" role="tab" id="tab-sandhi" aria-controls="panel-sandhi" aria-selected="true" data-tab="sandhi" class="tab-btn">Sandhi</button>
+      <button type="button" role="tab" id="tab-samasa" aria-controls="panel-samasa" aria-selected="false" data-tab="samasa" class="tab-btn">Samāsa</button>
       <button type="button" role="tab" id="tab-tinanta" aria-controls="panel-tinanta" aria-selected="false" data-tab="tinanta" class="tab-btn">Tiṅanta</button>
       <button type="button" role="tab" id="tab-subanta" aria-controls="panel-subanta" aria-selected="false" data-tab="subanta" class="tab-btn">Subanta</button>
       <button type="button" role="tab" id="tab-chandas" aria-controls="panel-chandas" aria-selected="false" data-tab="chandas" class="tab-btn">Chandas</button>
@@ -583,6 +584,24 @@
             </table>
           </div>
         </details>
+      </div>
+    </section>
+
+    <!-- 1.5 Samasa -->
+    <section id="panel-samasa" role="tabpanel" aria-labelledby="tab-samasa" class="tabpanel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Samāsa Analyzer</h2>
+            <p>Decompose Sanskrit compounds into constituents and classify the compound type.</p>
+          </div>
+          <span class="badge">Aṣṭādhyāyī · 2.1–2.2</span>
+        </div>
+        <div class="controls">
+          <input type="text" id="samasa-input" value="nīlotpalam" placeholder="Enter compound (e.g. nīlotpalam)" autocomplete="off" spellcheck="false" style="flex: 1 1 240px;" />
+          <button type="button" id="samasa-analyze" class="btn-primary">Analyze</button>
+        </div>
+        <div id="samasa-result" class="result-box" aria-live="polite"></div>
       </div>
     </section>
 
@@ -931,6 +950,61 @@
       })();
 
       document.getElementById("sandhi-combine").addEventListener("click", renderSandhi);
+
+      // Samasa
+      async function analyzeSamasa(text) {
+        const s = String(text ?? "").trim().normalize("NFC");
+        if (!s) {
+          return { status: "UNRESOLVED", candidates: [], error: "empty input" };
+        }
+        try {
+          const base = resolveSandhiApiBase();
+          const res = await fetch(`${base}/api/v3/samasa/analyze`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json; charset=utf-8" },
+            body: JSON.stringify({ compound: s, max_candidates: 5 }),
+          });
+          if (!res.ok) {
+            return { status: "UNRESOLVED", candidates: [], error: `HTTP ${res.status}` };
+          }
+          const data = await res.json();
+          const cands = Array.isArray(data.candidates) ? data.candidates : [];
+          if (cands.length === 0) {
+            return { status: "NO_COMPOUND", candidates: [], error: null };
+          }
+          return { status: "TREE_BUILT", candidates: cands, error: null };
+        } catch (err) {
+          return { status: "UNRESOLVED", candidates: [], error: String(err) };
+        }
+      }
+
+      async function renderSamasa() {
+        const input = document.getElementById("samasa-input").value;
+        const res = await analyzeSamasa(input);
+        const out = document.getElementById("samasa-result");
+        if (res.status === "UNRESOLVED") {
+          out.innerHTML =
+            `<div>Status: <code>UNRESOLVED</code>${res.error ? " · " + esc(res.error) : ""}</div>`;
+          return;
+        }
+        if (res.status === "NO_COMPOUND") {
+          out.innerHTML =
+            `<div>No compound analysis found for <strong>${esc(input)}</strong> · Status: <code>NO_COMPOUND</code></div>`;
+          return;
+        }
+        const top = res.candidates[0];
+        const sutraBadge =
+          Array.isArray(top.sutras_applied) && top.sutras_applied.length > 0
+            ? `<span class="sutra-pill">Sūtra ${esc(top.sutras_applied[0])}</span>`
+            : "";
+        const constituents = Array.isArray(top.constituents) ? top.constituents.join(" + ") : "";
+        out.innerHTML =
+          `<div><strong style="color: var(--text-main); font-size: 1.05rem;">${esc(top.samasa_type)}</strong> ${sutraBadge}</div>` +
+          `<div style="margin-top: 5px; font-size: 0.84rem;">Constituents: <code>${esc(constituents)}</code> · Confidence: ${Number(top.confidence || 0).toFixed(2)} · Status: <code>${esc(res.status)}</code></div>` +
+          `<div style="margin-top: 5px; font-size: 0.84rem;">Vigraha: ${esc(top.vigraha_laukika || "")}</div>`;
+      }
+
+      document.getElementById("samasa-analyze").addEventListener("click", renderSamasa);
 
       // Tiṅanta
       const TIN_VERIFIED = {
