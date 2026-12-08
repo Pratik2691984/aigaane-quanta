@@ -1,5 +1,6 @@
 """Deterministic subanta paradigm generation (table-backed + rule-based)."""
 
+import re
 from typing import Dict, List, Optional, Tuple
 
 from .extract import VIBHAKTIS, VACANAS, extract_lexicon_cells
@@ -17,6 +18,17 @@ def _get_extracted() -> Dict[Tuple[str, str, str, str], str]:
     return _EXTRACTED_CELLS
 
 
+def _apply_natva(form: str, stem: str) -> str:
+    """Apply retroflex n -> ṇ when stem contains r/ṛ/ṝ/ṣ without intervening obstruents."""
+    if "n" not in form:
+        return form
+    if not re.search(r"[rṛṝṣ]", stem):
+        return form
+    if re.search(r"[cchjjñṭṭhḍḍhtthddhn]", stem):
+        return form
+    return form.replace("n", "ṇ")
+
+
 def _generate_a_masculine(stem: str, vibhakti: str, vacana: str) -> Optional[str]:
     """Standard -a masculine declension (e.g., deva, rāma)."""
     if not stem.endswith("a") or len(stem) < 2:
@@ -28,22 +40,22 @@ def _generate_a_masculine(stem: str, vibhakti: str, vacana: str) -> Optional[str
         ("prathama",   "bahuvacana"): base + "āḥ",
         ("dvitiya",    "ekavacana"):  stem + "m",
         ("dvitiya",    "dvivacana"):  base + "au",
-        ("dvitiya",    "bahuvacana"): base + "ān",
-        ("trtiya",     "ekavacana"):  base + "ena",
-        ("trtiya",     "dvivacana"):  stem + "bhyām",
+        ("dvitiya",    "bahuvacana"): _apply_natva(base + "ān", stem),
+        ("trtiya",     "ekavacana"):  _apply_natva(base + "ena", stem),
+        ("trtiya",     "dvivacana"):  base + "ābhyām",
         ("trtiya",     "bahuvacana"): base + "aiḥ",
         ("caturthi",   "ekavacana"):  base + "āya",
-        ("caturthi",   "dvivacana"):  stem + "bhyām",
-        ("caturthi",   "bahuvacana"): stem + "bhyaḥ",
+        ("caturthi",   "dvivacana"):  base + "ābhyām",
+        ("caturthi",   "bahuvacana"): base + "ebhyaḥ",
         ("pancami",    "ekavacana"):  base + "āt",
-        ("pancami",    "dvivacana"):  stem + "bhyām",
-        ("pancami",    "bahuvacana"): stem + "bhyaḥ",
+        ("pancami",    "dvivacana"):  base + "ābhyām",
+        ("pancami",    "bahuvacana"): base + "ebhyaḥ",
         ("shasthi",    "ekavacana"):  stem + "sya",
         ("shasthi",    "dvivacana"):  base + "ayoḥ",
-        ("shasthi",    "bahuvacana"): base + "ānām",
+        ("shasthi",    "bahuvacana"): _apply_natva(base + "ānām", stem),
         ("saptami",    "ekavacana"):  base + "e",
         ("saptami",    "dvivacana"):  base + "ayoḥ",
-        ("saptami",    "bahuvacana"): stem + "ṣu",
+        ("saptami",    "bahuvacana"): base + "eṣu",
         ("sambodhana", "ekavacana"):  stem,
         ("sambodhana", "dvivacana"):  base + "au",
         ("sambodhana", "bahuvacana"): base + "āḥ",
@@ -59,10 +71,10 @@ def _generate_a_neuter(stem: str, vibhakti: str, vacana: str) -> Optional[str]:
     nom_acc = {
         ("ekavacana",  "prathama"): stem + "m",
         ("dvivacana",  "prathama"): base + "e",
-        ("bahuvacana", "prathama"): base + "āni",
+        ("bahuvacana", "prathama"): _apply_natva(base + "āni", stem),
         ("ekavacana",  "dvitiya"):  stem + "m",
         ("dvivacana",  "dvitiya"):  base + "e",
-        ("bahuvacana", "dvitiya"):  base + "āni",
+        ("bahuvacana", "dvitiya"):  _apply_natva(base + "āni", stem),
     }
     if (vacana, vibhakti) in nom_acc:
         return nom_acc[(vacana, vibhakti)]
@@ -70,7 +82,7 @@ def _generate_a_neuter(stem: str, vibhakti: str, vacana: str) -> Optional[str]:
         return {
             "ekavacana":  stem,
             "dvivacana":  base + "e",
-            "bahuvacana": base + "āni",
+            "bahuvacana": _apply_natva(base + "āni", stem),
         }.get(vacana)
     return _generate_a_masculine(stem, vibhakti, vacana)
 
@@ -98,7 +110,7 @@ def _generate_aa_feminine(stem: str, vibhakti: str, vacana: str) -> Optional[str
         ("pancami",    "bahuvacana"): stem + "bhyaḥ",
         ("shasthi",    "ekavacana"):  base + "āyāḥ",
         ("shasthi",    "dvivacana"):  base + "ayoḥ",
-        ("shasthi",    "bahuvacana"): base + "ānām",
+        ("shasthi",    "bahuvacana"): _apply_natva(base + "ānām", stem),
         ("saptami",    "ekavacana"):  base + "āyām",
         ("saptami",    "dvivacana"):  base + "ayoḥ",
         ("saptami",    "bahuvacana"): stem + "su",
@@ -198,7 +210,9 @@ def paradigm(stem: str, linga: str = "pullinga") -> dict:
 
     if sources_seen == {"table"}:
         classification = "TABLE_VERIFIED"
-    elif "generated" in sources_seen or "table" in sources_seen:
+    elif "generated" in sources_seen:
+        classification = "GENERATED"
+    elif "table" in sources_seen:
         classification = "GENERATED"
     else:
         classification = "UNRESOLVED"
