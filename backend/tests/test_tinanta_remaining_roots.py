@@ -48,10 +48,15 @@ def test_remaining_dhatupatha_roots_table_paradigms(dhatu, lakara, pada, purusha
     assert res["confidence"] == 1.0
 
 
-def test_all_twenty_dhatupatha_roots_present():
-    assert len(_DHATUPATHA) == 20
+def test_all_original_twenty_dhatupatha_roots_still_present():
+    """The original 20 verified roots must remain after Phase 2a expansion."""
     for root in (
         "bhū", "gam", "paṭh", "kṛ", "pā", "labh", "dā", "viś", "vah", "likh",
         "vad", "sthā", "nī", "dṛś", "smṛ", "car", "as", "hu", "jñā", "cur",
     ):
         assert root in _DHATUPATHA
+
+
+def test_dhatupatha_expanded_to_50():
+    """Phase 2a: 50+ roots in the dhatupatha."""
+    assert len(_DHATUPATHA) >= 50

@@ -40,16 +40,15 @@ def test_paradigm_marks_non_table_for_lit(client):
     assert sources != {"table"}, "liṭ should not be fully table-verified"
 
 
-def test_dhatus_endpoint_lists_20_roots(client):
-    """Document current 20-root ceiling."""
+def test_dhatus_endpoint_lists_50_roots(client):
+    """Verify /tinanta/dhatus reflects Phase 2a expansion to 50 roots."""
     r = client.get("/api/v3/morphology/tinanta/dhatus")
     assert r.status_code == 200
     data = r.json()
     assert isinstance(data["dhatus"], list)
-    assert len(data["dhatus"]) == 20
+    assert len(data["dhatus"]) == 50
 
 
-@pytest.mark.xfail(reason="v1.1 gap: only 20 roots; target 50 common roots")
 def test_dhatus_expanded_to_50_common_roots(client):
     r = client.get("/api/v3/morphology/tinanta/dhatus")
     data = r.json()
