@@ -1130,49 +1130,75 @@
       });
       document.getElementById("tinanta-generate").addEventListener("click", renderTinanta);
 
-      // Subanta
-      const SUB_PARADIGMS = {
-        a_m: [
-          ["Prathamā", ["devaḥ", "devau", "devāḥ"]],
-          ["Dvitīyā", ["devam", "devau", "devān"]],
-          ["Tṛtīyā", ["devena", "devābhyām", "devaiḥ"]],
-          ["Caturthī", ["devāya", "devābhyām", "devebhyaḥ"]],
-          ["Pañcamī", ["devāt", "devābhyām", "devebhyaḥ"]],
-          ["Ṣaṣṭhī", ["devasya", "devayoḥ", "devānām"]],
-          ["Saptamī", ["deve", "devayoḥ", "deveṣu"]],
-          ["Sambodhana", ["deva", "devau", "devāḥ"]]
-        ],
-        a_n: [
-          ["Prathamā", ["phalam", "phale", "phalāni"]],
-          ["Dvitīyā", ["phalam", "phale", "phalāni"]],
-          ["Tṛtīyā", ["phalena", "phalābhyām", "phalaiḥ"]],
-          ["Caturthī", ["phalāya", "phalābhyām", "phalebhyaḥ"]],
-          ["Pañcamī", ["phalāt", "phalābhyām", "phalebhyaḥ"]],
-          ["Ṣaṣṭhī", ["phalasya", "phalayoḥ", "phalānām"]],
-          ["Saptamī", ["phale", "phalayoḥ", "phaleṣu"]],
-          ["Sambodhana", ["phala", "phale", "phalāni"]]
-        ],
-        a_f: [
-          ["Prathamā", ["latā", "late", "latāḥ"]],
-          ["Dvitīyā", ["latām", "late", "latāḥ"]],
-          ["Tṛtīyā", ["latayā", "latābhyām", "latābhiḥ"]],
-          ["Caturthī", ["latāyai", "latābhyām", "latābhyaḥ"]],
-          ["Pañcamī", ["latāyāḥ", "latābhyām", "latābhyaḥ"]],
-          ["Ṣaṣṭhī", ["latāyāḥ", "latayoḥ", "latānām"]],
-          ["Saptamī", ["latāyām", "latayoḥ", "latāsu"]],
-          ["Sambodhana", ["late", "late", "latāḥ"]]
-        ]
+      // Subanta (API-backed via /api/v3/morphology/subanta/paradigm)
+      const SUBANTA_VIB_LABELS = {
+        prathama: "Prathamā",
+        dvitiya: "Dvitīyā",
+        trtiya: "Tṛtīyā",
+        caturthi: "Caturthī",
+        pancami: "Pañcamī",
+        shasthi: "Ṣaṣṭhī",
+        saptami: "Saptamī",
+        sambodhana: "Sambodhana",
       };
 
-      function renderSubanta() {
-        const key = document.getElementById("subanta-type").value;
-        const rows = SUB_PARADIGMS[key] || SUB_PARADIGMS.a_m;
-        document.getElementById("subanta-result").innerHTML =
-          `<table><thead><tr><th>Vibhakti</th><th>Ekavacana</th><th>Dvivacana</th><th>Bahuvacana</th></tr></thead><tbody>` +
-          rows.map(([vib, forms]) =>
-            `<tr><td>${esc(vib)}</td>` + forms.map((f) => `<td>${esc(formatForm(f))}</td>`).join("") + `</tr>`
-          ).join("") +
-          `</tbody></table>`;
+      const SUBANTA_TYPE_TO_LINGA = {
+        a_m: "pullinga",
+        a_n: "napumsakalinga",
+        a_f: "strilinga",
+      };
+
+      function subantaBadgeMeta(classification) {
+        if (classification === "TABLE_VERIFIED") {
+          return { label: "TABLE_VERIFIED", color: "#15803d", bg: "#dcfce7" };
+        }
+        if (classification === "GENERATED") {
+          return { label: "GENERATED", color: "#b45309", bg: "#fef3c7" };
+        }
+        return { label: "UNRESOLVED", color: "#b91c1c", bg: "#fee2e2" };
+      }
+
+      async function renderSubanta() {
+        const stemEl = document.getElementById("subanta-stem");
+        const typeEl = document.getElementById("subanta-type");
+        const resultEl = document.getElementById("subanta-result");
+        if (!stemEl || !typeEl || !resultEl) return;
+
+        const rawStem = (stemEl.value || "deva").trim() || "deva";
+        const selectedType = typeEl.value || "a_m";
+        const linga = SUBANTA_TYPE_TO_LINGA[selectedType] || selectedType;
+        const apiBase = (window.API_BASE || "").replace(/\/$/, "");
+        const url = `${apiBase}/api/v3/morphology/subanta/paradigm?stem=${encodeURIComponent(rawStem)}&linga=${encodeURIComponent(linga)}`;
+
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+          const badge = subantaBadgeMeta(data.classification || "UNRESOLVED");
+          const rowsHtml = (data.rows || []).map((row) => {
+            const vibLabel = SUBANTA_VIB_LABELS[row.vibhakti] || row.vibhakti;
+            const tds = (row.cells || []).map((cell) => {
+              const marker = cell.source === "generated" ? " ~" : "";
+              const val = cell.surface ? `${formatForm(cell.surface)}${marker}` : "—";
+              return `<td>${esc(val)}</td>`;
+            }).join("");
+            return `<tr><td>${esc(vibLabel)}</td>${tds}</tr>`;
+          }).join("");
+
+          resultEl.innerHTML =
+            `<div style="margin-bottom:8px;display:flex;gap:8px;align-items:center;">` +
+            `<span style="padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;color:${badge.color};background:${badge.bg};">${esc(badge.label)}</span>` +
+            `<span style="font-size:12px;opacity:0.8;">${esc(data.stem || rawStem)} · ${esc(data.linga || linga)}</span>` +
+            `</div>` +
+            `<table><thead><tr><th>Vibhakti</th><th>Ekavacana</th><th>Dvivacana</th><th>Bahuvacana</th></tr></thead><tbody>` +
+            rowsHtml +
+            `</tbody></table>`;
+        } catch (_err) {
+          const badge = subantaBadgeMeta("UNRESOLVED");
+          resultEl.innerHTML =
+            `<div style="margin-bottom:8px;"><span style="padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;color:${badge.color};background:${badge.bg};">UNRESOLVED</span></div>` +
+            `<p>Unable to load paradigm for <strong>${esc(rawStem)}</strong> (${esc(linga)}).</p>`;
+        }
       }
 
       document.querySelectorAll(".script-btn").forEach((btn) => {
@@ -1185,6 +1211,7 @@
       });
 
       document.getElementById("subanta-type").addEventListener("change", renderSubanta);
+      document.getElementById("subanta-stem").addEventListener("change", renderSubanta);
       document.getElementById("subanta-generate").addEventListener("click", renderSubanta);
 
       // Chandas

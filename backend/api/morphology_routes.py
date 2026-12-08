@@ -186,6 +186,37 @@ async def tinanta_paradigm(
     return result
 
 
+try:
+    from subanta import paradigm as _subanta_paradigm, list_stems as _subanta_list_stems
+    _SUBANTA_OK = True
+    _SUBANTA_ERR = None
+except Exception as _sub_e:
+    _SUBANTA_OK = False
+    _SUBANTA_ERR = str(_sub_e)
+
+
+@router.get("/subanta/stems")
+async def subanta_stems():
+    """List preset stems for subanta paradigm view."""
+    if not _SUBANTA_OK:
+        raise HTTPException(status_code=503, detail=f"Subanta unavailable: {_SUBANTA_ERR}")
+    return {"stems": _subanta_list_stems()}
+
+
+@router.get("/subanta/paradigm")
+async def subanta_paradigm(
+    stem: str = Query("deva", description="Nominal stem in IAST, e.g. 'deva', 'phala', 'latā'"),
+    linga: str = Query("pullinga", description="pullinga | strilinga | napumsakalinga"),
+):
+    """Return the 8x3 vibhakti/vacana paradigm matrix for a subanta stem."""
+    if not _SUBANTA_OK:
+        raise HTTPException(status_code=503, detail=f"Subanta unavailable: {_SUBANTA_ERR}")
+    result = _subanta_paradigm(stem, linga)
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
+
+
 @router.get("/tinanta/probe")
 async def tinanta_probe():
     """Health and capability probe for Tiṅanta conjugation engine."""
