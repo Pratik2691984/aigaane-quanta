@@ -20,7 +20,7 @@ class AnalysisResult:
     sutras_applied: list = field(default_factory=list)
 
 
-def _node_to_tree(surface: str, node: SplitNode, stype: str, confidence: float) -> dict:
+def _node_to_tree(surface: str, node: SplitNode, stype: str, confidence: float, min_confidence: float = 0.5) -> dict:
     children = [
         {
             "samasa_id": "S_GEN_0.1",
@@ -45,17 +45,19 @@ def _node_to_tree(surface: str, node: SplitNode, stype: str, confidence: float) 
         "children": children,
     }
     if node.right_child is not None:
-        sub_type = classify(parse_pada(node.right_child.left), parse_pada(node.right_child.right))
-        tree["sub_tree"] = {
-            "surface": node.right,
-            "compound_type": sub_type,
-            "components": [node.right_child.left, node.right_child.right],
-            "left_stem": node.right_child.left,
-            "right_stem": node.right_child.right,
-            "depth": node.right_child.depth,
-            "sub_tree": None,
-            "confidence": round(node.right_child.junction_score * 0.9, 4),
-        }
+        sub_conf = round(node.right_child.junction_score * 0.9, 4)
+        if sub_conf >= min_confidence:
+            sub_type = classify(parse_pada(node.right_child.left), parse_pada(node.right_child.right))
+            tree["sub_tree"] = {
+                "surface": node.right,
+                "compound_type": sub_type,
+                "components": [node.right_child.left, node.right_child.right],
+                "left_stem": node.right_child.left,
+                "right_stem": node.right_child.right,
+                "depth": node.right_child.depth,
+                "sub_tree": None,
+                "confidence": sub_conf,
+            }
     return tree
 
 
@@ -90,8 +92,8 @@ def analyze_samasa(surface, *, max_depth=3, max_candidates=5, min_confidence=0.5
         if confidence < min_confidence:
             continue
 
-        constituents = _collect_constituents(node)
-        tree = _node_to_tree(surface, node, stype, confidence)
+        tree = _node_to_tree(surface, node, stype, confidence, min_confidence=min_confidence)
+        constituents = [c["component_surface"] for c in tree["children"]]
         status = (
             "MORPHOLOGICALLY_SUPPORTED"
             if confidence >= 0.72
