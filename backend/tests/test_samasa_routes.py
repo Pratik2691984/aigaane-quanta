@@ -118,7 +118,93 @@ def test_split_never_returns_4xx_for_valid_input(client):
 #   No /probe on samasa -- verify that absence explicitly             #
 # ------------------------------------------------------------------ #
 
-def test_no_probe_endpoint(client):
-    """Samasa has no /probe -- document that as known state."""
+def test_probe_returns_expected_keys(client):
+    """Probe returns capability flags and supported types."""
     r = client.get("/api/v3/samasa/probe")
-    assert r.status_code == 404, "samasa should not expose /probe"
+    assert r.status_code == 200
+    data = r.json()
+    assert data["compose_ok"] is True
+    assert data["analyze_ok"] is True
+    assert data["sandhi_bridge_ok"] is True
+    assert set(data["supported_types"]) == {
+        "avyayibhava", "tatpurusha", "karmadharaya",
+        "dvigu", "bahuvrihi", "dvandva",
+    }
+
+# ------------------------------------------------------------------ #
+#   Compose / Analyze endpoints (Phase 4)                            #
+# ------------------------------------------------------------------ #
+
+def test_compose_returns_200_for_valid_input(client):
+    r = client.post(
+        "/api/v3/samasa/compose",
+        json={"tokens": ["nīla", "utpala"], "samasa_type": "karmadharaya"},
+    )
+    assert r.status_code == 200
+
+
+def test_compose_returns_expected_shape(client):
+    r = client.post(
+        "/api/v3/samasa/compose",
+        json={"tokens": ["nīla", "utpala"], "samasa_type": "karmadharaya"},
+    )
+    data = r.json()
+    assert data["status"] == "ok"
+    assert data["surface"] == "nīlotpalam"
+    assert data["samasa_type"] == "karmadharaya"
+    assert isinstance(data["sutras_applied"], list)
+    assert isinstance(data["sandhi_trace"], list)
+
+
+def test_compose_rejects_unknown_type(client):
+    r = client.post(
+        "/api/v3/samasa/compose",
+        json={"tokens": ["a", "b"], "samasa_type": "not_a_type"},
+    )
+    assert r.status_code == 400
+    assert "unknown samasa_type" in r.json()["detail"]
+
+
+def test_compose_rejects_single_token(client):
+    r = client.post(
+        "/api/v3/samasa/compose",
+        json={"tokens": ["a"], "samasa_type": "tatpurusha"},
+    )
+    assert r.status_code == 422
+
+
+def test_analyze_returns_200_for_valid_input(client):
+    r = client.post(
+        "/api/v3/samasa/analyze",
+        json={"compound": "nīlotpalam"},
+    )
+    assert r.status_code == 200
+
+
+def test_analyze_returns_candidates_with_types(client):
+    r = client.post(
+        "/api/v3/samasa/analyze",
+        json={"compound": "nīlotpalam", "max_candidates": 5},
+    )
+    data = r.json()
+    assert data["status"] == "ok"
+    assert data["surface"] == "nīlotpalam"
+    assert data["count"] >= 1
+    assert data["candidates"][0]["samasa_type"] == "karmadharaya"
+
+
+def test_analyze_respects_max_candidates(client):
+    r = client.post(
+        "/api/v3/samasa/analyze",
+        json={"compound": "nīlotpalam", "max_candidates": 1},
+    )
+    assert r.status_code == 200
+    assert len(r.json()["candidates"]) <= 1
+
+
+def test_analyze_rejects_empty_compound(client):
+    r = client.post(
+        "/api/v3/samasa/analyze",
+        json={"compound": ""},
+    )
+    assert r.status_code == 422
