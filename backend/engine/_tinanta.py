@@ -128,29 +128,119 @@ def get_extended_conjugation(dhatu: str, lakara: str, purusha: str, vacana: str,
     """
     Dispatcher for extended lakāras (liṭ, vidhiliṅ, luṭ, lṛṅ, āśirliṅ).
     """
+    key = (purusha, vacana)
     if lakara == "vidhiliṅ":
-        if dhatu == "bhū":
-            optative_map = {
-                ("prathama_purusha", "ekavacana"): "bhavet",
-                ("prathama_purusha", "dvivacana"): "bhavetām",
+        optative_tables = {
+            ("bhū", "parasmaipada"): {
+                ("prathama_purusha", "ekavacana"):  "bhavet",
+                ("prathama_purusha", "dvivacana"):  "bhavetām",
                 ("prathama_purusha", "bahuvacana"): "bhaveyuḥ",
-                ("madhyama_purusha", "ekavacana"): "bhaveḥ",
-                ("madhyama_purusha", "dvivacana"): "bhavetam",
+                ("madhyama_purusha", "ekavacana"):  "bhaveḥ",
+                ("madhyama_purusha", "dvivacana"):  "bhavetam",
                 ("madhyama_purusha", "bahuvacana"): "bhaveta",
-                ("uttama_purusha", "ekavacana"): "bhaveyam",
-                ("uttama_purusha", "dvivacana"): "bhavēva",
-                ("uttama_purusha", "bahuvacana"): "bhavēma",
-            }
-            return optative_map.get((purusha, vacana))
+                ("uttama_purusha",   "ekavacana"):  "bhaveyam",
+                ("uttama_purusha",   "dvivacana"):  "bhavēva",
+                ("uttama_purusha",   "bahuvacana"): "bhavēma",
+            },
+            ("kṛ", "parasmaipada"): {
+                ("prathama_purusha", "ekavacana"):  "kuryāt",
+                ("prathama_purusha", "dvivacana"):  "kuryātām",
+                ("prathama_purusha", "bahuvacana"): "kuryuḥ",
+                ("madhyama_purusha", "ekavacana"):  "kuryāḥ",
+                ("madhyama_purusha", "dvivacana"):  "kuryātam",
+                ("madhyama_purusha", "bahuvacana"): "kuryāta",
+                ("uttama_purusha",   "ekavacana"):  "kuryām",
+                ("uttama_purusha",   "dvivacana"):  "kuryāva",
+                ("uttama_purusha",   "bahuvacana"): "kuryāma",
+            },
+            ("gam", "parasmaipada"): {
+                ("prathama_purusha", "ekavacana"):  "gacchet",
+                ("prathama_purusha", "dvivacana"):  "gacchetām",
+                ("prathama_purusha", "bahuvacana"): "gaccheyuḥ",
+                ("madhyama_purusha", "ekavacana"):  "gaccheḥ",
+                ("madhyama_purusha", "dvivacana"):  "gacchetam",
+                ("madhyama_purusha", "bahuvacana"): "gaccheta",
+                ("uttama_purusha",   "ekavacana"):  "gaccheyam",
+                ("uttama_purusha",   "dvivacana"):  "gaccheva",
+                ("uttama_purusha",   "bahuvacana"): "gacchema",
+            },
+            ("as", "parasmaipada"): {
+                ("prathama_purusha", "ekavacana"):  "syāt",
+                ("prathama_purusha", "dvivacana"):  "syātām",
+                ("prathama_purusha", "bahuvacana"): "syuḥ",
+                ("madhyama_purusha", "ekavacana"):  "syāḥ",
+                ("madhyama_purusha", "dvivacana"):  "syātam",
+                ("madhyama_purusha", "bahuvacana"): "syāta",
+                ("uttama_purusha",   "ekavacana"):  "syām",
+                ("uttama_purusha",   "dvivacana"):  "syāva",
+                ("uttama_purusha",   "bahuvacana"): "syāma",
+            },
+            ("dā", "parasmaipada"): {
+                ("prathama_purusha", "ekavacana"):  "dadyāt",
+                ("prathama_purusha", "dvivacana"):  "dadyātām",
+                ("prathama_purusha", "bahuvacana"): "dadyuḥ",
+                ("madhyama_purusha", "ekavacana"):  "dadyāḥ",
+                ("madhyama_purusha", "dvivacana"):  "dadyātam",
+                ("madhyama_purusha", "bahuvacana"): "dadyāta",
+                ("uttama_purusha",   "ekavacana"):  "dadyām",
+                ("uttama_purusha",   "dvivacana"):  "dadyāva",
+                ("uttama_purusha",   "bahuvacana"): "dadyāma",
+            },
+        }
+        table = optative_tables.get((dhatu, pada))
+        if table:
+            return table.get(key)
 
     elif lakara == "liṭ":
-        if dhatu == "bhū":
-            perfect_map = {
-                ("prathama_purusha", "ekavacana"): "babhūva",
-                ("prathama_purusha", "dvivacana"): "babhūvatuḥ",
+        perfect_tables = {
+            ("bhū", "parasmaipada"): {
+                ("prathama_purusha", "ekavacana"):  "babhūva",
+                ("prathama_purusha", "dvivacana"):  "babhūvatuḥ",
                 ("prathama_purusha", "bahuvacana"): "babhūvuḥ",
-            }
-            return perfect_map.get((purusha, vacana))
+                ("madhyama_purusha", "ekavacana"):  "babhūvitha",
+                ("madhyama_purusha", "dvivacana"):  "babhūvathuḥ",
+                ("madhyama_purusha", "bahuvacana"): "babhūva",
+                ("uttama_purusha",   "ekavacana"):  "babhūva",
+                ("uttama_purusha",   "dvivacana"):  "babhūviva",
+                ("uttama_purusha",   "bahuvacana"): "babhūvima",
+            },
+            ("kṛ", "parasmaipada"): {
+                ("prathama_purusha", "ekavacana"):  "cakāra",
+                ("prathama_purusha", "dvivacana"):  "cakratuḥ",
+                ("prathama_purusha", "bahuvacana"): "cakruḥ",
+                ("madhyama_purusha", "ekavacana"):  "cakartha",
+                ("madhyama_purusha", "dvivacana"):  "cakrathuḥ",
+                ("madhyama_purusha", "bahuvacana"): "cakra",
+                ("uttama_purusha",   "ekavacana"):  "cakāra",
+                ("uttama_purusha",   "dvivacana"):  "cakṛva",
+                ("uttama_purusha",   "bahuvacana"): "cakṛma",
+            },
+            ("gam", "parasmaipada"): {
+                ("prathama_purusha", "ekavacana"):  "jagāma",
+                ("prathama_purusha", "dvivacana"):  "jagmatuḥ",
+                ("prathama_purusha", "bahuvacana"): "jagmuḥ",
+                ("madhyama_purusha", "ekavacana"):  "jagantha",
+                ("madhyama_purusha", "dvivacana"):  "jagmathuḥ",
+                ("madhyama_purusha", "bahuvacana"): "jagma",
+                ("uttama_purusha",   "ekavacana"):  "jagāma",
+                ("uttama_purusha",   "dvivacana"):  "jagmiva",
+                ("uttama_purusha",   "bahuvacana"): "jagmima",
+            },
+            ("dā", "parasmaipada"): {
+                ("prathama_purusha", "ekavacana"):  "dadau",
+                ("prathama_purusha", "dvivacana"):  "dadatuḥ",
+                ("prathama_purusha", "bahuvacana"): "daduḥ",
+                ("madhyama_purusha", "ekavacana"):  "dadātha",
+                ("madhyama_purusha", "dvivacana"):  "dadathuḥ",
+                ("madhyama_purusha", "bahuvacana"): "dada",
+                ("uttama_purusha",   "ekavacana"):  "dadau",
+                ("uttama_purusha",   "dvivacana"):  "dadiva",
+                ("uttama_purusha",   "bahuvacana"): "dadima",
+            },
+        }
+        table = perfect_tables.get((dhatu, pada))
+        if table:
+            return table.get(key)
 
     return None
 

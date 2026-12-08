@@ -28,8 +28,8 @@ def test_paradigm_returns_9_cells_for_verified_root(client):
     assert total == 9
 
 
-def test_paradigm_marks_non_table_for_lit(client):
-    """liṭ is not in PARADIGMS -- cells must be non-table (generated)."""
+def test_paradigm_table_verified_for_bhu_lit(client):
+    """bhū / liṭ / parasmaipada: all 9 cells populated via extended conjugation."""
     r = client.get(
         "/api/v3/morphology/tinanta/paradigm",
         params={"dhatu": "bhū", "lakara": "liṭ", "pada": "parasmaipada"},
@@ -37,7 +37,7 @@ def test_paradigm_marks_non_table_for_lit(client):
     assert r.status_code == 200
     data = r.json()
     sources = {c["source"] for row in data["rows"] for c in row["cells"]}
-    assert sources != {"table"}, "liṭ should not be fully table-verified"
+    assert sources == {"table"}
 
 
 def test_dhatus_endpoint_lists_50_roots(client):
@@ -55,7 +55,39 @@ def test_dhatus_expanded_to_50_common_roots(client):
     assert len(data["dhatus"]) >= 50
 
 
-@pytest.mark.xfail(reason="v1.1 gap: no /tinanta/probe endpoint")
 def test_tinanta_probe_endpoint_exists(client):
     r = client.get("/api/v3/morphology/tinanta/probe")
     assert r.status_code == 200
+    data = r.json()
+    assert data["conjugate_ok"] is True
+    assert data["paradigm_ok"] is True
+    assert data["dhatus_ok"] is True
+    assert data["dhatupatha_count"] == 50
+
+
+def test_extended_vidhiling_and_lit_top_roots(client):
+    r_opt = client.get(
+        "/api/v3/morphology/tinanta",
+        params={
+            "dhatu": "kṛ",
+            "lakara": "vidhiliṅ",
+            "purusha": "prathama_purusha",
+            "vacana": "ekavacana",
+            "pada": "parasmaipada",
+        },
+    )
+    assert r_opt.status_code == 200
+    assert r_opt.json()["surface"] == "kuryāt"
+
+    r_perf = client.get(
+        "/api/v3/morphology/tinanta",
+        params={
+            "dhatu": "gam",
+            "lakara": "liṭ",
+            "purusha": "prathama_purusha",
+            "vacana": "ekavacana",
+            "pada": "parasmaipada",
+        },
+    )
+    assert r_perf.status_code == 200
+    assert r_perf.json()["surface"] == "jagāma"

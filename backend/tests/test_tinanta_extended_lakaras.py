@@ -28,5 +28,5 @@ def test_extended_lakaras_bhu_and_kr_boundary():
         pytest.skip("get_extended_conjugation not available in _tinanta")
     assert _tinanta.get_extended_conjugation("bhū", "vidhiliṅ", "prathama_purusha", "ekavacana", "parasmaipada") == "bhavet"
     assert _tinanta.get_extended_conjugation("bhū", "liṭ", "prathama_purusha", "ekavacana", "parasmaipada") == "babhūva"
-    assert _tinanta.get_extended_conjugation("kṛ", "vidhiliṅ", "prathama_purusha", "ekavacana", "parasmaipada") is None
-    assert _tinanta.get_extended_conjugation("kṛ", "liṭ", "prathama_purusha", "ekavacana", "parasmaipada") is None
+    assert _tinanta.get_extended_conjugation("kṛ", "vidhiliṅ", "prathama_purusha", "ekavacana", "parasmaipada") == "kuryāt"
+    assert _tinanta.get_extended_conjugation("kṛ", "liṭ", "prathama_purusha", "ekavacana", "parasmaipada") == "cakāra"

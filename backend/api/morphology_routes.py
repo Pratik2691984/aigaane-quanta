@@ -184,3 +184,24 @@ async def tinanta_paradigm(
     if "error" in result:
         raise HTTPException(status_code=400, detail=result["error"])
     return result
+
+
+@router.get("/tinanta/probe")
+async def tinanta_probe():
+    """Health and capability probe for Tiṅanta conjugation engine."""
+    if not _TINANTA_OK:
+        return {
+            "conjugate_ok": False,
+            "paradigm_ok": False,
+            "dhatus_ok": False,
+            "error": _TINANTA_ERR,
+        }
+    from _tinanta import SUPPORTED_LAKARAS, _DHATUPATHA, ATMANEPADA_UNVERIFIED
+    return {
+        "conjugate_ok": True,
+        "paradigm_ok": True,
+        "dhatus_ok": True,
+        "supported_lakaras": list(SUPPORTED_LAKARAS),
+        "dhatupatha_count": len(_DHATUPATHA),
+        "atmanepada_unverified_count": len(ATMANEPADA_UNVERIFIED),
+    }
