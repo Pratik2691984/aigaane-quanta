@@ -623,10 +623,12 @@
             <option value="as">as — to be</option>
           </select>
           <select id="tinanta-lakara" aria-label="Lakāra">
-            <option value="laṭ">laṭ (present)</option>
-            <option value="laṅ" selected>laṅ (imperfect)</option>
+            <option value="laṭ" selected>laṭ (present)</option>
+            <option value="laṅ">laṅ (imperfect)</option>
             <option value="lṛṭ">lṛṭ (future)</option>
             <option value="loṭ">loṭ (imperative)</option>
+            <option value="liṭ">liṭ (perfect)</option>
+            <option value="vidhiliṅ">vidhiliṅ (optative)</option>
           </select>
           <select id="tinanta-pada" aria-label="Pada">
             <option value="parasmaipada" selected>parasmaipada</option>
@@ -1007,39 +1009,121 @@
       document.getElementById("samasa-analyze").addEventListener("click", renderSamasa);
 
       // Tiṅanta
-      const TIN_VERIFIED = {
-        "bhū|laṅ|parasmaipada": [
-          ["Prathamā (3rd)", ["abhavat ✓", "abhavatām ✓", "abhavan ✓"]],
-          ["Madhyamā (2nd)", ["abhavaḥ ✓", "abhavatam ✓", "abhavata ✓"]],
-          ["Uttamā (1st)", ["abhavam ✓", "abhavāva ✓", "abhavāma ✓"]]
-        ],
-        "bhū|laṭ|parasmaipada": [
-          ["Prathamā (3rd)", ["bhavati ✓", "bhavataḥ ✓", "bhavanti ✓"]],
-          ["Madhyamā (2nd)", ["bhavasi ✓", "bhavathaḥ ✓", "bhavatha ✓"]],
-          ["Uttamā (1st)", ["bhavāmi ✓", "bhavāvaḥ ✓", "bhavāmaḥ ✓"]]
-        ]
+      // Tiṅanta -- driven by /api/v3/morphology/tinanta/paradigm
+      const PURUSHA_LABELS = {
+        "prathama_purusha": "Prathamā (3rd)",
+        "madhyama_purusha": "Madhyamā (2nd)",
+        "uttama_purusha": "Uttamā (1st)",
       };
+      const VACANA_LABELS = ["Ekavacana", "Dvivacana", "Bahuvacana"];
 
-      function renderTinanta() {
-        const d = document.getElementById("tinanta-dhatu").value;
-        const l = document.getElementById("tinanta-lakara").value;
-        const p = document.getElementById("tinanta-pada").value;
-        const hit = TIN_VERIFIED[`${d}|${l}|${p}`];
-        const rows = hit || [
-          ["Prathamā (3rd)", [`${d} ${l} ~`, `${d} dual ~`, `${d} pl ~`]],
-          ["Madhyamā (2nd)", [`${d} 2sg ~`, `${d} 2du ~`, `${d} 2pl ~`]],
-          ["Uttamā (1st)", [`${d} 1sg ~`, `${d} 1du ~`, `${d} 1pl ~`]]
-        ];
-        document.getElementById("tinanta-meta").innerHTML = hit
-          ? `<span style="color: var(--ok); font-weight: 600;">✓ verified paradigm table</span> <span class="sutra-pill">${esc(d)} · ${esc(l)} · ${esc(p)}</span>`
-          : `<span style="color: var(--warn); font-weight: 600;">~ generated fallback view</span> <span class="sutra-pill">${esc(d)} · ${esc(l)} · ${esc(p)}</span>`;
-        document.getElementById("tinanta-result").innerHTML =
-          `<table><thead><tr><th>Puruṣa</th><th>Ekavacana</th><th>Dvivacana</th><th>Bahuvacana</th></tr></thead><tbody>` +
-          rows.map(([pur, cells]) =>
-            `<tr><td>${esc(pur)}</td>` + cells.map((c) => `<td>${esc(formatForm(c))}</td>`).join("") + `</tr>`
-          ).join("") +
-          `</tbody></table>`;
+      async function loadDhatus() {
+        const select = document.getElementById("tinanta-dhatu");
+        if (!select) return;
+        try {
+          const base = resolveSandhiApiBase();
+          const res = await fetch(`${base}/api/v3/morphology/tinanta/dhatus`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const list = Array.isArray(data.dhatus) ? data.dhatus : [];
+          if (list.length === 0) return;
+          const current = select.value || "bhū";
+          select.innerHTML = list.map((d) => {
+            const root = typeof d === "string" ? d : (d.dhatu || d.root || "");
+            if (!root) return "";
+            const meaning = typeof d === "object" && d.meaning ? d.meaning : "";
+            const label = meaning ? `${root} — ${meaning}` : root;
+            return `<option value="${esc(root)}">${esc(label)}</option>`;
+          }).join("");
+          if ([...select.options].some((o) => o.value === current)) {
+            select.value = current;
+          }
+        } catch (err) {
+          // keep the 4 hardcoded fallbacks
+        }
       }
+
+      async function renderTinanta() {
+        const dhatu = document.getElementById("tinanta-dhatu").value;
+        const lakara = document.getElementById("tinanta-lakara").value;
+        const pada = document.getElementById("tinanta-pada").value;
+        const meta = document.getElementById("tinanta-meta");
+        const out = document.getElementById("tinanta-result");
+
+        if (!dhatu || !lakara || !pada) {
+          meta.innerHTML = `<span style="color: var(--warn);">Select dhātu, lakāra, pada</span>`;
+          out.innerHTML = "";
+          return;
+        }
+
+        const base = resolveSandhiApiBase();
+        const url = `${base}/api/v3/morphology/tinanta/paradigm`
+          + `?dhatu=${encodeURIComponent(dhatu)}`
+          + `&lakara=${encodeURIComponent(lakara)}`
+          + `&pada=${encodeURIComponent(pada)}`;
+
+        let data;
+        try {
+          const res = await fetch(url);
+          if (!res.ok) {
+            meta.innerHTML = `<span style="color: var(--warn);">UNRESOLVED — HTTP ${res.status}</span>`;
+            out.innerHTML = "";
+            return;
+          }
+          data = await res.json();
+        } catch (err) {
+          meta.innerHTML = `<span style="color: var(--warn);">UNRESOLVED — ${esc(String(err))}</span>`;
+          out.innerHTML = "";
+          return;
+        }
+
+        if (data.error) {
+          meta.innerHTML = `<span style="color: var(--warn);">UNRESOLVED — ${esc(data.error)}</span>`;
+          out.innerHTML = "";
+          return;
+        }
+
+        const rows = Array.isArray(data.rows) ? data.rows : [];
+        if (rows.length === 0) {
+          meta.innerHTML = `<span style="color: var(--warn);">GENERATED — no cells returned</span>`;
+          out.innerHTML = "";
+          return;
+        }
+
+        const allTable = rows.every(
+          (r) => Array.isArray(r.cells) && r.cells.every((c) => c.source === "table")
+        );
+        const status = allTable ? "TABLE_VERIFIED" : "GENERATED";
+        const statusColor = allTable ? "var(--ok)" : "var(--warn)";
+        const meaning = data.meaning ? ` — ${data.meaning}` : "";
+
+        meta.innerHTML =
+          `<span style="color: ${statusColor}; font-weight: 600;">${esc(status)}</span> ` +
+          `<span class="sutra-pill">${esc(dhatu)}${esc(meaning)} · ${esc(lakara)} · ${esc(pada)}</span>`;
+
+        const header =
+          `<thead><tr><th>Puruṣa</th>` +
+          VACANA_LABELS.map((v) => `<th>${esc(v)}</th>`).join("") +
+          `</tr></thead>`;
+
+        const body = rows.map((row) => {
+          const purLabel = PURUSHA_LABELS[row.purusha] || row.purusha;
+          const cells = Array.isArray(row.cells) ? row.cells : [];
+          const tds = cells.map((c) => {
+            const surface = c.surface || "";
+            const marker = c.source === "table" ? "" : " ~";
+            return `<td>${esc(formatForm(surface))}${marker}</td>`;
+          }).join("");
+          return `<tr><td>${esc(purLabel)}</td>${tds}</tr>`;
+        }).join("");
+
+        out.innerHTML = `<table>${header}<tbody>${body}</tbody></table>`;
+      }
+
+      (async () => {
+        await loadDhatus();
+        renderTinanta();
+      })();
 
       ["tinanta-dhatu", "tinanta-lakara", "tinanta-pada"].forEach((id) => {
         document.getElementById(id).addEventListener("change", renderTinanta);
