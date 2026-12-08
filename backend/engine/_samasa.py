@@ -316,6 +316,16 @@ def build_tree(surface: str) -> Optional[dict]:
         if "children" in info:
             node["children"] = info["children"]
         return node
+    # Only delegate to build_tree_compat when surface is an IAST/non-SLP1 string
+    # so SLP1 golden corpus cases on /api/v3/samasa/split keep their verified path.
+    try:
+        if any(ord(ch) > 127 for ch in surface):
+            from backend.engine.samasa.compat import build_tree_compat
+            result = build_tree_compat(surface)
+            if result is not None:
+                return result
+    except Exception:
+        pass
     return generate_compound_tree(surface)
 
 

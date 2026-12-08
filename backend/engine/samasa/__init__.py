@@ -6,3 +6,7 @@ __all__ = [
     "compose_samasa", "ComposeResult",
     "SAMASA_TYPES", "TypeSpec", "SamasaType", "sutras_for",
 ]
+
+from .analyze import analyze_samasa, AnalysisResult
+from .classify import classify
+__all__ = list(__all__) + ["analyze_samasa", "AnalysisResult", "classify"]

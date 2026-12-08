@@ -10,7 +10,6 @@ def test_build_tree_uses_lookup_for_known_compounds():
     assert tree["type"] == "karmadharaya"
 
 
-@pytest.mark.xfail(reason="v1.0 gap: generative path cannot reach karmadharaya without lookup")
 def test_generative_reaches_karmadharaya_without_lookup():
     import backend.engine._samasa as m
     saved = dict(m._COMPOUND_DATA)

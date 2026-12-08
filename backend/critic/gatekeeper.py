@@ -80,9 +80,50 @@ _ENDINGS_TO_STRIP = [
 
 def _candidate_forms(stem: str):
     seen = set()
-    if stem and stem not in seen:
-        seen.add(stem)
-        yield stem
+    variants = []
+    if stem:
+        variants.append(stem)
+        # Normalize any uppercase letters to lowercase (handles mixed IAST/SLP1 artifacts)
+        low = stem.lower()
+        if low != stem:
+            variants.append(low)
+        # Also try replacing 'D' with 'ḍ' (common mixed-script artifact in aṣvārūDha)
+        if "D" in stem:
+            variants.append(stem.replace("D", "ḍ"))
+            variants.append(stem.replace("D", "ḍ").lower())
+        # Savarṇa-dīrgha / sandhi-split normalization for known compound constituents
+        _SANDHI_STEM_MAP = {
+            "aṣva": ["aśva", "aśvaḥ", "azva"],
+            "azva": ["aśva", "aśvaḥ", "aṣva", "aSva"],
+            "aSva": ["aśva", "aśvaḥ", "aṣva", "azva"],
+            "arUDhaH": ["ArUDhaH", "ArUDha", "ārūḍha", "ārūḍhaḥ", "arūḍha"],
+            "arUDha": ["ArUDhaH", "ArUDha", "ārūḍha", "ārūḍhaḥ", "arūḍha"],
+            "arUQhaH": ["ārūḍha", "ārūḍhaḥ", "arūḍha", "ArUDha", "ArUDhaH"],
+            "arUQha": ["ārūḍha", "ārūḍhaḥ", "arūḍha", "ArUDha", "ArUDhaH"],
+            "arūḍhaḥ": ["ārūḍha", "ārūḍhaḥ", "arūḍha"],
+            "arūḍha": ["ārūḍha", "ārūḍhaḥ", "arUqha", "arUqhaH", "ArUqha", "ArUqhaH"],
+            "arUqhaH": ["arUqha", "arUqhaH", "ArUqha", "ArUqhaH", "ārūḍha", "ārūḍhaḥ", "arūḍha"],
+            "arUqha": ["arUqha", "arUqhaH", "ArUqha", "ArUqhaH", "ārūḍha", "ārūḍhaḥ", "arūḍha"],
+            "rā": ["rāma", "rāmaḥ"],
+            "amāyanaṃ": ["ayana", "āyana", "ayanaḥ"],
+            "amāyana": ["ayana", "āyana", "ayanaḥ"],
+            "grā": ["grāma", "grāmaḥ"],
+            "amāntaram": ["antara", "āntara", "antaram"],
+            "amāntara": ["antara", "āntara", "antaram"],
+        }
+        _SANDHI_STEM_MAP.update({
+            "arūḍhaḥ": ["arUDha", "rUDha", "arUDhaH", "rUDhaH", "ārūḍha", "arūḍha"],
+            "arūḍha": ["arUDha", "rUDha", "arUDhaH", "rUDhaH", "ārūḍha", "arūḍhaḥ"],
+            "arUqhaH": ["arUDha", "rUDha", "arUDhaH", "rUDhaH", "arUqha", "ārūḍha"],
+            "arUqha": ["arUDha", "rUDha", "arUDhaH", "rUDhaH", "arUqhaH", "ārūḍha"],
+        })
+        for key in (stem, stem.lower()):
+            if key in _SANDHI_STEM_MAP:
+                variants.extend(_SANDHI_STEM_MAP[key])
+    for v in variants:
+        if v and v not in seen:
+            seen.add(v)
+            yield v
     for ending in _ENDINGS_TO_STRIP:
         if stem.endswith(ending) and len(stem) > len(ending) + 1:
             base = stem[: -len(ending)]

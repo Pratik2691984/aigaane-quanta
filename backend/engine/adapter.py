@@ -200,6 +200,16 @@ class EngineAdapter:
 
         samasa_tree = legacy.get("samasa_tree") or {}
         samasa_type = samasa_tree.get("type") if samasa_tree else None
+        if not samasa_type and len(parse_tokens) == 2:
+            try:
+                from backend.engine.samasa.classify import classify
+                from backend.engine.samasa.morphology import parse_pada
+                samasa_type = classify(
+                    parse_pada(parse_tokens[0].stem),
+                    parse_pada(parse_tokens[1].stem),
+                )
+            except Exception:
+                pass
         vigraha = samasa_tree.get("vigraha") if samasa_tree else None
         sutra_chain = self._extract_sutra_chain(legacy, samasa_type)
 
