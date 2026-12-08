@@ -192,7 +192,7 @@ def _invert_purvarupa(surface: str) -> List[Candidate]:
         p2 = "a" + w2
         if w1.endswith("o"):
             p1 = w1[:-1] + "aḥ"
-            cands.append(([p1, p2], "visarga_o_with_avagraha", "6.1.114", 0.95))
+            cands.append(([p1, p2], "visarga_o_with_avagraha", "6.1.109", 0.95))
         elif w1.endswith("e"):
             p1 = w1
             cands.append(([p1, p2], "pūrvarūpa", "6.1.109", 0.95))
@@ -286,7 +286,8 @@ _SUTRA_PRIORITY = {
 }
 
 _VOWELS = set("aāiīuūṛṝḷeaiou")
-_VOICED_STARTS = set("aāiīuūṛṝḷeogghjḍḍhbhmnnyrlvśs")
+# Voiced environments only (excludes voiceless sibilants s, ś).
+_VOICED_STARTS = set("aāiīuūṛṟḷeogjḍḍbṅñṇnmyrlvh")
 
 
 def _try_yana(left: str, right: str) -> List[CombineCandidate]:
@@ -373,6 +374,12 @@ def _try_savarna_dirgha(left: str, right: str) -> List[CombineCandidate]:
         cands.append((surface, "savarna_dirgha", "6.1.101", 0.95))
     elif left[-1] in ("u", "ū") and right[0] in ("u", "ū"):
         surface = left[:-1] + "ū" + right[1:]
+        cands.append((surface, "savarna_dirgha", "6.1.101", 0.95))
+    elif left[-1] in ("ṛ", "ṟ") and right[0] in ("ṛ", "ṟ"):
+        surface = left[:-1] + "ṟ" + right[1:]
+        cands.append((surface, "savarna_dirgha", "6.1.101", 0.95))
+    elif left[-1] == "ḷ" and right[0] == "ḷ":
+        surface = left[:-1] + "ḷ" + right[1:]
         cands.append((surface, "savarna_dirgha", "6.1.101", 0.95))
 
     return cands

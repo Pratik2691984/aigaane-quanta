@@ -123,3 +123,16 @@ def test_split_503_if_all_modules_missing(client, probe_state):
         pytest.skip("at least one sandhi module loaded — 503 path not applicable")
     r = client.post("/api/v3/sandhi/split", json={"text": "devālayaḥ"})
     assert r.status_code == 503
+
+def test_split_excludes_legacy_rule_by_default_and_accepts_flag(client, probe_state):
+    if not probe_state["sandhi_gen_ok"]:
+        pytest.skip("_sandhi_gen unavailable")
+    r_default = client.post("/api/v3/sandhi/split", json={"text": "gīśaḥ"})
+    assert r_default.status_code == 200
+    assert all(c["rule"] != "legacy" for c in r_default.json()["candidates"])
+
+    r_flagged = client.post(
+        "/api/v3/sandhi/split",
+        json={"text": "gīśaḥ", "include_legacy": True},
+    )
+    assert r_flagged.status_code == 200

@@ -53,6 +53,7 @@ except Exception:
 class SandhiSplitRequest(BaseModel):
     text: str = Field(..., min_length=1, description="Surface form in SLP1, IAST, or Devanagari")
     max_candidates: int = Field(10, ge=1, le=50)
+    include_legacy: bool = Field(False, description="Include deprecated legacy substring-split fallback")
 
 
 class SandhiCombineRequest(BaseModel):
@@ -146,8 +147,8 @@ async def split_sandhi(payload: SandhiSplitRequest):
         except Exception as e:
             errors.append(f"gen: {e}")
 
-    # Secondary: legacy split_surface on IAST
-    if _SANDHI_OK and hasattr(_sandhi, "split_surface"):
+    # Secondary (deprecated): legacy split_surface on IAST, gated by include_legacy
+    if payload.include_legacy and _SANDHI_OK and hasattr(_sandhi, "split_surface"):
         try:
             legacy_result = _sandhi.split_surface(iast_form)
             if legacy_result:

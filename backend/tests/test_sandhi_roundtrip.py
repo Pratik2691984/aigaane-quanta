@@ -215,6 +215,31 @@ def test_combine_api_returns_candidates_sorted_by_score(client):
     assert scores == sorted(scores, reverse=True), "candidates must be score-sorted"
 
 
+
+def test_visarga_o_does_not_fire_before_voiceless_sibilant():
+    from _sandhi_gen import combine_sandhi
+    cands, _ = combine_sandhi("rāmaḥ", "sarvam")
+    assert not any(c[1] == "visarga_o" for c in cands)
+
+
+def test_jastva_does_not_fire_before_voiceless_sibilant():
+    from _sandhi_gen import combine_sandhi
+    cands, _ = combine_sandhi("tat", "sarvam")
+    assert not any(c[1] == "jastva" for c in cands)
+
+
+def test_invert_purvarupa_cites_6_1_109():
+    from _sandhi_gen import invert_sandhi
+    cands, _ = invert_sandhi("naro 'pi")
+    assert any(c[2] == "6.1.109" for c in cands)
+    assert not any(c[2] == "6.1.114" for c in cands)
+
+
+def test_savarna_dirgha_handles_r_vowel():
+    from _sandhi_gen import combine_sandhi
+    cands, _ = combine_sandhi("pitṛ", "ṛṣi")
+    assert any(c[1] == "savarna_dirgha" and c[2] == "6.1.101" for c in cands)
+
 def test_probe_shows_combine_available(client):
     """Probe must report has_combine_sandhi: true."""
     r = client.get("/api/v3/sandhi/probe")

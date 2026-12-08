@@ -1,6 +1,7 @@
 """
-Aigaane v0.3.0-dev — Algorithmic Paninian Sandhi Generator & Splitter
-Evaluates classical sandhi rules with lexicon and samasa grounding.
+DEPRECATED — superseded by _sandhi_gen.py.
+Aigaane v0.3.0-dev — Algorithmic Paninian Sandhi Generator & Splitter.
+Retained only behind SandhiSplitRequest.include_legacy; do not add new rules here.
 """
 
 from typing import List, Tuple, Optional
@@ -15,7 +16,7 @@ _EXACT_FALLBACK = {
     "nāsti":         (["na", "asti"], "savarna_dirgha", "6.1.101", 0.98),
     "vāgīśaḥ":       (["vāk", "īśaḥ"], "jastva", "8.2.39", 0.95),
     "tacca":         (["tat", "ca"], "ścutva", "8.4.40", 0.97),
-    "sajjanaḥ":      (["sat", "janaḥ"], "jastva", "8.4.40", 0.96),
+    "sajjanaḥ":      (["sat", "janaḥ"], "jastva", "8.2.39", 0.96),
     "rāmāyeti":      (["rāmāya", "iti"], "guna", "6.1.87", 0.95),
     "ityapi":        (["iti", "api"], "iko_yan_aci", "6.1.77", 0.97),
     "madhvari":      (["madhu", "ari"], "iko_yan_aci", "6.1.77", 0.94),

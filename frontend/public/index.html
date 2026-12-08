@@ -851,27 +851,60 @@
         return String(iast || "").normalize("NFC");
       }
 
-      // Sandhi
-      function combineSandhi(left, right) {
-        const l = String(left || "").trim().normalize("NFC");
-        const r = String(right || "").trim().normalize("NFC");
-        if (l === "vidyā" && r === "ālaya") return { out: "vidyālaya", sutra: "6.1.101", rule: "Savarṇa Dīrgha" };
-        if (l === "rāma" && r === "iti") return { out: "rāmeti", sutra: "6.1.87", rule: "Guṇa Sandhi" };
-        if (l === "deva" && r === "indra") return { out: "devendra", sutra: "6.1.87", rule: "Guṇa Sandhi" };
-        if (l.endsWith("a") && r.startsWith("i")) return { out: l.slice(0, -1) + "e" + r.slice(1), sutra: "6.1.87", rule: "Guṇa Sandhi (ād guṇaḥ)" };
-        if (l.endsWith("a") && r.startsWith("u")) return { out: l.slice(0, -1) + "o" + r.slice(1), sutra: "6.1.87", rule: "Guṇa Sandhi (ād guṇaḥ)" };
-        if (l.endsWith("ā") && r.startsWith("ā")) return { out: l.slice(0, -1) + "ā" + r.slice(1), sutra: "6.1.101", rule: "Savarṇa Dīrgha" };
-        return { out: l + r, sutra: "6.1.101 / direct", rule: "Direct / Unmerged" };
+      // Sandhi — canonical backend API with explicit RULE_APPLIED / UNCHANGED / UNRESOLVED status
+      function resolveSandhiApiBase() {
+        if (typeof API_BASE === "string" && API_BASE.trim()) {
+          return API_BASE.trim().replace(/\/+$/, "");
+        }
+        return "";
       }
 
-      function renderSandhi() {
+      async function combineSandhi(left, right) {
+        const l = String(left ?? "").trim().normalize("NFC");
+        const r = String(right ?? "").trim().normalize("NFC");
+        if (!l || !r) {
+          return { status: "UNRESOLVED", out: "", rule: null, sutra: null, error: "empty input" };
+        }
+        try {
+          const base = resolveSandhiApiBase();
+          const res = await fetch(`${base}/api/v3/sandhi/combine`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json; charset=utf-8" },
+            body: JSON.stringify({ left: l, right: r, max_candidates: 5 }),
+          });
+          if (!res.ok) {
+            return { status: "UNRESOLVED", out: l + r, rule: null, sutra: null, error: `HTTP ${res.status}` };
+          }
+          const data = await res.json();
+          const top = Array.isArray(data.candidates) && data.candidates.length > 0 ? data.candidates[0] : null;
+          if (!top || !top.surface) {
+            return { status: "UNCHANGED", out: l + r, rule: null, sutra: null };
+          }
+          return {
+            status: "RULE_APPLIED",
+            out: String(top.surface),
+            rule: top.rule ? String(top.rule) : null,
+            sutra: top.sutra ? String(top.sutra) : null,
+            score: typeof top.score === "number" ? top.score : null,
+            candidates: data.candidates,
+          };
+        } catch (err) {
+          return { status: "UNRESOLVED", out: l + r, rule: null, sutra: null, error: String(err) };
+        }
+      }
+
+      async function renderSandhi() {
         const l = document.getElementById("sandhi-p1").value;
         const r = document.getElementById("sandhi-p2").value;
-        const res = combineSandhi(l, r);
+        const res = await combineSandhi(l, r);
+        const sutraBadge = res.sutra
+          ? `<span class="sutra-pill">Sūtra ${esc(res.sutra)}</span>`
+          : `<span class="sutra-pill">${esc(res.status)}</span>`;
+        const ruleText = res.rule || res.error || res.status;
         document.getElementById("sandhi-result").innerHTML =
-          `<div><strong style="color: var(--text-main); font-size: 1.05rem;">${esc(res.out)}</strong> <span class="sutra-pill">Sūtra ${esc(res.sutra)}</span></div>` +
-          `<div style="margin-top: 5px; font-size: 0.84rem;">${esc(res.rule)} · Dev: ${esc(toDev(res.out))} · SLP1: <code>${esc(toSlp1(res.out))}</code></div>` +
-          `<div class="trace-box">Trace: NFC("${esc(l.trim())}") + NFC("${esc(r.trim())}") → ${esc(res.rule)} (${esc(res.sutra)}) → "${esc(res.out)}"</div>`;
+          `<div><strong style="color: var(--text-main); font-size: 1.05rem;">${esc(res.out)}</strong> ${sutraBadge}</div>` +
+          `<div style="margin-top: 5px; font-size: 0.84rem;">${esc(ruleText)} · Status: <code>${esc(res.status)}</code> · Dev: ${esc(toDev(res.out))} · SLP1: <code>${esc(toSlp1(res.out))}</code></div>` +
+          `<div class="trace-box">Trace: NFC("${esc(l.trim())}") + NFC("${esc(r.trim())}") → ${esc(ruleText)} (${esc(res.sutra || "none")}) [${esc(res.status)}] → "${esc(res.out)}"</div>`;
       }
 
       const GOLDEN = [
@@ -882,13 +915,20 @@
         ["deva", "indra", "devendra", "6.1.87"]
       ];
 
-      document.getElementById("sandhi-audit-body").innerHTML = GOLDEN.map(([l, r, exp, sutra]) => {
-        const got = combineSandhi(l, r).out;
-        const ok = got === exp;
-        return `<tr><td>${esc(l)}</td><td>${esc(r)}</td><td>${esc(exp)}</td><td>${esc(got)}</td>` +
-          `<td class="sutra-tag">${esc(sutra)}</td>` +
-          `<td style="color: ${ok ? "var(--ok)" : "var(--warn)"}; font-weight: 600;">${ok ? "PASS" : "CHECK"}</td></tr>`;
-      }).join("");
+      (async function populateSandhiAudit() {
+        const tbody = document.getElementById("sandhi-audit-body");
+        if (!tbody) return;
+        const rows = await Promise.all(GOLDEN.map(async ([l, r, exp, sutra]) => {
+          const gotRes = await combineSandhi(l, r);
+          const got = gotRes.out;
+          const ok = got === exp && gotRes.status === "RULE_APPLIED";
+          const shownSutra = gotRes.sutra || sutra;
+          return `<tr><td>${esc(l)}</td><td>${esc(r)}</td><td>${esc(exp)}</td><td>${esc(got)}</td>` +
+            `<td class="sutra-tag">${esc(shownSutra)}</td>` +
+            `<td style="color: ${ok ? "var(--ok)" : "var(--warn)"}; font-weight: 600;">${ok ? "PASS" : "CHECK"}</td></tr>`;
+        }));
+        tbody.innerHTML = rows.join("");
+      })();
 
       document.getElementById("sandhi-combine").addEventListener("click", renderSandhi);
 
