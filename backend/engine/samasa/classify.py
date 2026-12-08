@@ -17,7 +17,7 @@ def classify(left, right, *, external_ref=False):
         left.stem in _MODIFIER_STEMS or norm_left in _MODIFIER_STEMS
     ):
         return "karmadharaya"
-    if left.case and right.case and left.case == right.case == "prathama":
-        if right.surface.endswith("au") or right.number in ("du", "pl"):
+    if right.surface.endswith("au") or right.number in ("du", "pl"):
+        if not left.is_avyaya and not left.is_samkhya:
             return "dvandva"
     return "tatpurusha"

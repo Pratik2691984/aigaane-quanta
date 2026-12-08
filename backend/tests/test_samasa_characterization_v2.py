@@ -23,7 +23,6 @@ def test_generative_reaches_karmadharaya_without_lookup():
         m._COMPOUND_DATA.update(saved)
 
 
-@pytest.mark.xfail(reason="v1.0 gap: generative path cannot reach bahuvrihi without lookup")
 def test_generative_reaches_bahuvrihi_without_lookup():
     import backend.engine._samasa as m
     saved = dict(m._COMPOUND_DATA)

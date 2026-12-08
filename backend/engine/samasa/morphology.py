@@ -14,8 +14,9 @@ _AVYAYA = {
 }
 
 _SAMKHYA = {
-    "eka", "dvi", "tri", "catur", "pancan", "pañcan", "sas", "ṣaṣ",
-    "saptan", "astan", "aṣṭan", "navan", "dasan", "daśan",
+    "eka", "dvi", "tri", "catur", "panca", "pañca", "pancan", "pañcan",
+    "sas", "ṣaṣ", "saptam", "saptan", "astam", "astan", "aṣṭan",
+    "navam", "navan", "dasam", "dasan", "daśan",
     "sata", "śata", "sahasra",
 }
 
@@ -80,3 +81,26 @@ def parse_pada(surface):
 def is_visheshana(left, right):
     """Heuristic: is left a modifier of right?"""
     return left.stem in _MODIFIER_STEMS
+
+
+_BAHUVRIHI_HEAD_STEMS = {
+    "ambara", "āmbara", "pāṇi", "pani", "akṣa", "aksa",
+    "mukha", "netra", "locana", "bāhu", "bahu", "jaṭā", "jata",
+}
+
+
+def is_bahuvrihi_candidate(left: Pada, right: Pada, compound_gender: str | None = None) -> bool:
+    """Heuristic exocentric check: modifier + head/characteristic stem without head-match lock."""
+    if left.is_avyaya or left.is_samkhya:
+        return False
+    left_mod = left.stem in _MODIFIER_STEMS or (
+        left.stem.endswith("ā") and (left.stem[:-1] + "a") in _MODIFIER_STEMS
+    )
+    right_head = right.stem in _BAHUVRIHI_HEAD_STEMS or any(
+        right.stem.startswith(h) for h in _BAHUVRIHI_HEAD_STEMS
+    )
+    if left_mod and right_head:
+        return True
+    if compound_gender == "m" and left_mod and not right.case:
+        return True
+    return False
