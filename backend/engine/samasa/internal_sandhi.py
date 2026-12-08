@@ -1,5 +1,11 @@
 """Bridge to _sandhi_gen -- samasa never reimplements sandhi."""
+import sys
 from dataclasses import dataclass
+from pathlib import Path
+
+_ENGINE_DIR = Path(__file__).resolve().parent.parent
+if str(_ENGINE_DIR) not in sys.path:
+    sys.path.insert(0, str(_ENGINE_DIR))
 
 try:
     from _sandhi_gen import combine_sandhi, invert_sandhi

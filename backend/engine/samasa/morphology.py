@@ -56,18 +56,17 @@ def parse_pada(surface):
             pass
 
     if not is_avyaya and not is_samkhya and stem == s:
-        for ending in ("aḥ", "am", "as", "au"):
-            if s.endswith(ending) and len(s) > len(ending) + 1:
-                stem = s[:-len(ending)]
-                if ending in ("aḥ", "as"):
-                    case = "prathama"
-                    number = "sg"
-                elif ending == "am":
-                    case = "dvitiya"
-                    number = "sg"
-                elif ending == "au":
-                    number = "du"
-                break
+        if s.endswith("aḥ") and len(s) > 2:
+            stem = s[:-1]
+            case = "prathama"
+            number = "sg"
+        elif s.endswith("am") and len(s) > 2:
+            stem = s[:-1]
+            case = "dvitiya"
+            number = "sg"
+        elif s.endswith("au") and len(s) > 2:
+            stem = s[:-2] + "a"
+            number = "du"
 
     is_avyaya = stem in _AVYAYA or s in _AVYAYA
     is_samkhya = stem in _SAMKHYA or s in _SAMKHYA
