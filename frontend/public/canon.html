@@ -229,6 +229,8 @@
       <button type="button" id="browse-prev-btn">← Prev</button>
       <span id="browse-page-info" style="color: #cbd5e1; font-size: 0.88rem;"></span>
       <button type="button" id="browse-next-btn">Next →</button>
+      <button type="button" id="browse-copy-link" class="browse-action-btn">Copy link</button>
+      <button type="button" id="browse-export-json" class="browse-action-btn">Export JSON</button>
     </div>
   </section>
 
@@ -640,6 +642,21 @@
     let browseOffset = 0;
     let browseTotal = 0;
 
+    function updateBrowseUrl() {
+      const params = new URLSearchParams();
+      const q = document.getElementById("canon-search-input")?.value?.trim() || "";
+      if (q) params.set("q", q);
+      const src = document.getElementById("browse-source-select")?.value || "";
+      if (src) params.set("source", src);
+      const sv = document.getElementById("browse-svara-only")?.checked;
+      if (sv) params.set("svara_only", "1");
+      const lim = document.getElementById("browse-limit-select")?.value || "10";
+      if (lim !== "10") params.set("limit", lim);
+      if (typeof browseOffset === "number" && browseOffset > 0) params.set("offset", String(browseOffset));
+      const qs = params.toString();
+      history.replaceState(null, "", qs ? ("?" + qs) : window.location.pathname);
+    }
+
     function isVedicRecitationSource(src) {
       return typeof src === 'string' && (
         src.startsWith('rigveda') ||
@@ -669,6 +686,7 @@
         const data = await res.json();
         browseOffset = Number(data.offset) || 0;
         browseTotal = Number(data.total) || 0;
+        window.__lastBrowseData = data;
         const rows = Array.isArray(data.verses) ? data.verses : [];
 
         if (browseStatusEl) {
@@ -681,6 +699,7 @@
         }
         if (browsePrevBtn) browsePrevBtn.disabled = browseOffset <= 0;
         if (browseNextBtn) browseNextBtn.disabled = browseOffset + rows.length >= browseTotal;
+        updateBrowseUrl();
 
         browseListEl.innerHTML = '';
         if (!rows.length) {
@@ -732,13 +751,63 @@
         loadBrowsePage(Math.max(0, browseOffset - limit));
       });
     }
+    const browseCopyLinkBtn = document.getElementById("browse-copy-link");
+    if (browseCopyLinkBtn) {
+      browseCopyLinkBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          browseCopyLinkBtn.textContent = "Copied!";
+          setTimeout(() => { browseCopyLinkBtn.textContent = "Copy link"; }, 1500);
+        } catch (_) {
+          const ta = document.createElement("textarea");
+          ta.value = window.location.href;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (_) {}
+          document.body.removeChild(ta);
+        }
+      });
+    }
+
+    const browseExportBtn = document.getElementById("browse-export-json");
+    if (browseExportBtn) {
+      browseExportBtn.addEventListener("click", () => {
+        const payload = window.__lastBrowseData || { verses: [], total: 0 };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "corpus-export-" + Date.now() + ".json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    }
+
     if (browseNextBtn) {
       browseNextBtn.addEventListener('click', () => {
         const limit = Number(browseLimitEl ? browseLimitEl.value : 10) || 10;
         loadBrowsePage(browseOffset + limit);
       });
     }
-    loadBrowsePage(0);
+    {
+      const restoreBrowseStateFromUrl = new URLSearchParams(window.location.search);
+      const __q = restoreBrowseStateFromUrl.get("q") || "";
+      const __src = restoreBrowseStateFromUrl.get("source") || "";
+      const __sv = restoreBrowseStateFromUrl.get("svara_only") === "1";
+      const __lim = parseInt(restoreBrowseStateFromUrl.get("limit") || "10", 10);
+      const __off = parseInt(restoreBrowseStateFromUrl.get("offset") || "0", 10);
+      if (__q) { const e = document.getElementById("canon-search-input"); if (e) e.value = __q; }
+      if (__src) { const e = document.getElementById("browse-source-select"); if (e) e.value = __src; }
+      if (__sv) { const e = document.getElementById("browse-svara-only"); if (e) e.checked = true; }
+      if (__lim !== 10) { const e = document.getElementById("browse-limit-select"); if (e) e.value = String(__lim); }
+      if (__q && typeof runCanonSearchOrRender === "function") {
+        try { runCanonSearchOrRender(activeFilter); } catch (_) { loadBrowsePage(__off); }
+      } else {
+        loadBrowsePage(__off);
+      }
+    }
 
 
         // Acoustic synthesis is isolated to Cabinet / Gāndharvaveda Studio; Canon remains read-only corpus + handoffs.
