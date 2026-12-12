@@ -121,7 +121,240 @@ def _generate_aa_feminine(stem: str, vibhakti: str, vacana: str) -> Optional[str
     return table.get((vibhakti, vacana))
 
 
+def _generate_pronoun_tad(linga: str, vibhakti: str, vacana: str) -> Optional[str]:
+    """Pronoun paradigm for tad (that) across pullinga, strilinga, napumsakalinga."""
+    table = {
+        "pullinga": {
+            ("prathama",   "ekavacana"):  "saḥ",
+            ("prathama",   "dvivacana"):  "tau",
+            ("prathama",   "bahuvacana"): "te",
+            ("dvitiya",    "ekavacana"):  "tam",
+            ("dvitiya",    "dvivacana"):  "tau",
+            ("dvitiya",    "bahuvacana"): "tān",
+            ("trtiya",     "ekavacana"):  "tena",
+            ("trtiya",     "dvivacana"):  "tābhyām",
+            ("trtiya",     "bahuvacana"): "taiḥ",
+            ("caturthi",   "ekavacana"):  "tasmai",
+            ("caturthi",   "dvivacana"):  "tābhyām",
+            ("caturthi",   "bahuvacana"): "tebhyaḥ",
+            ("pancami",    "ekavacana"):  "tasmāt",
+            ("pancami",    "dvivacana"):  "tābhyām",
+            ("pancami",    "bahuvacana"): "tebhyaḥ",
+            ("shasthi",    "ekavacana"):  "tasya",
+            ("shasthi",    "dvivacana"):  "tayoḥ",
+            ("shasthi",    "bahuvacana"): "teṣām",
+            ("saptami",    "ekavacana"):  "tasmin",
+            ("saptami",    "dvivacana"):  "tayoḥ",
+            ("saptami",    "bahuvacana"): "teṣu",
+            ("sambodhana", "ekavacana"):  "saḥ",
+            ("sambodhana", "dvivacana"):  "tau",
+            ("sambodhana", "bahuvacana"): "te",
+        },
+        "strilinga": {
+            ("prathama",   "ekavacana"):  "sā",
+            ("prathama",   "dvivacana"):  "te",
+            ("prathama",   "bahuvacana"): "tāḥ",
+            ("dvitiya",    "ekavacana"):  "tām",
+            ("dvitiya",    "dvivacana"):  "te",
+            ("dvitiya",    "bahuvacana"): "tāḥ",
+            ("trtiya",     "ekavacana"):  "tayā",
+            ("trtiya",     "dvivacana"):  "tābhyām",
+            ("trtiya",     "bahuvacana"): "tābhiḥ",
+            ("caturthi",   "ekavacana"):  "tasyai",
+            ("caturthi",   "dvivacana"):  "tābhyām",
+            ("caturthi",   "bahuvacana"): "tābhyaḥ",
+            ("pancami",    "ekavacana"):  "tasyāḥ",
+            ("pancami",    "dvivacana"):  "tābhyām",
+            ("pancami",    "bahuvacana"): "tābhyaḥ",
+            ("shasthi",    "ekavacana"):  "tasyāḥ",
+            ("shasthi",    "dvivacana"):  "tayoḥ",
+            ("shasthi",    "bahuvacana"): "tāsām",
+            ("saptami",    "ekavacana"):  "tasyām",
+            ("saptami",    "dvivacana"):  "tayoḥ",
+            ("saptami",    "bahuvacana"): "tāsu",
+            ("sambodhana", "ekavacana"):  "sā",
+            ("sambodhana", "dvivacana"):  "te",
+            ("sambodhana", "bahuvacana"): "tāḥ",
+        },
+        "napumsakalinga": {
+            ("prathama",   "ekavacana"):  "tat",
+            ("prathama",   "dvivacana"):  "te",
+            ("prathama",   "bahuvacana"): "tāni",
+            ("dvitiya",    "ekavacana"):  "tat",
+            ("dvitiya",    "dvivacana"):  "te",
+            ("dvitiya",    "bahuvacana"): "tāni",
+            ("trtiya",     "ekavacana"):  "tena",
+            ("trtiya",     "dvivacana"):  "tābhyām",
+            ("trtiya",     "bahuvacana"): "taiḥ",
+            ("caturthi",   "ekavacana"):  "tasmai",
+            ("caturthi",   "dvivacana"):  "tābhyām",
+            ("caturthi",   "bahuvacana"): "tebhyaḥ",
+            ("pancami",    "ekavacana"):  "tasmāt",
+            ("pancami",    "dvivacana"):  "tābhyām",
+            ("pancami",    "bahuvacana"): "tebhyaḥ",
+            ("shasthi",    "ekavacana"):  "tasya",
+            ("shasthi",    "dvivacana"):  "tayoḥ",
+            ("shasthi",    "bahuvacana"): "teṣām",
+            ("saptami",    "ekavacana"):  "tasmin",
+            ("saptami",    "dvivacana"):  "tayoḥ",
+            ("saptami",    "bahuvacana"): "teṣu",
+            ("sambodhana", "ekavacana"):  "tat",
+            ("sambodhana", "dvivacana"):  "te",
+            ("sambodhana", "bahuvacana"): "tāni",
+        },
+    }
+    return table.get(linga, {}).get((vibhakti, vacana))
+
+
+def _generate_n_stem_rajan(stem: str, vibhakti: str, vacana: str) -> Optional[str]:
+    """rājan paradigm (n-stem masculine) with weak-stem n-lopa / palatalization."""
+    if stem != "rājan":
+        return None
+    return {
+        ("prathama",   "ekavacana"):  "rājā",
+        ("prathama",   "dvivacana"):  "rājānau",
+        ("prathama",   "bahuvacana"): "rājānaḥ",
+        ("dvitiya",    "ekavacana"):  "rājānam",
+        ("dvitiya",    "dvivacana"):  "rājānau",
+        ("dvitiya",    "bahuvacana"): "rājñaḥ",
+        ("trtiya",     "ekavacana"):  "rājñā",
+        ("trtiya",     "dvivacana"):  "rājabhyām",
+        ("trtiya",     "bahuvacana"): "rājabhiḥ",
+        ("caturthi",   "ekavacana"):  "rājñe",
+        ("caturthi",   "dvivacana"):  "rājabhyām",
+        ("caturthi",   "bahuvacana"): "rājabhyaḥ",
+        ("pancami",    "ekavacana"):  "rājñaḥ",
+        ("pancami",    "dvivacana"):  "rājabhyām",
+        ("pancami",    "bahuvacana"): "rājabhyaḥ",
+        ("shasthi",    "ekavacana"):  "rājñaḥ",
+        ("shasthi",    "dvivacana"):  "rājñoḥ",
+        ("shasthi",    "bahuvacana"): "rājñām",
+        ("saptami",    "ekavacana"):  "rājñi",
+        ("saptami",    "dvivacana"):  "rājñoḥ",
+        ("saptami",    "bahuvacana"): "rājñasu",
+        ("sambodhana", "ekavacana"):  "rājan",
+        ("sambodhana", "dvivacana"):  "rājānau",
+        ("sambodhana", "bahuvacana"): "rājānaḥ",
+    }.get((vibhakti, vacana))
+
+
+def _generate_n_stem_naman(stem: str, vibhakti: str, vacana: str) -> Optional[str]:
+    """nāman paradigm (n-stem neuter)."""
+    if stem != "nāman":
+        return None
+    return {
+        ("prathama",   "ekavacana"):  "nāma",
+        ("prathama",   "dvivacana"):  "nāmnī",
+        ("prathama",   "bahuvacana"): "nāmāni",
+        ("dvitiya",    "ekavacana"):  "nāma",
+        ("dvitiya",    "dvivacana"):  "nāmnī",
+        ("dvitiya",    "bahuvacana"): "nāmāni",
+        ("trtiya",     "ekavacana"):  "nāmnā",
+        ("trtiya",     "dvivacana"):  "nāmabhyām",
+        ("trtiya",     "bahuvacana"): "nāmabhiḥ",
+        ("caturthi",   "ekavacana"):  "nāmne",
+        ("caturthi",   "dvivacana"):  "nāmabhyām",
+        ("caturthi",   "bahuvacana"): "nāmabhyaḥ",
+        ("pancami",    "ekavacana"):  "nāmnaḥ",
+        ("pancami",    "dvivacana"):  "nāmabhyām",
+        ("pancami",    "bahuvacana"): "nāmabhyaḥ",
+        ("shasthi",    "ekavacana"):  "nāmnaḥ",
+        ("shasthi",    "dvivacana"):  "nāmnoḥ",
+        ("shasthi",    "bahuvacana"): "nāmnām",
+        ("saptami",    "ekavacana"):  "nāmni",
+        ("saptami",    "dvivacana"):  "nāmnoḥ",
+        ("saptami",    "bahuvacana"): "nāmasu",
+        ("sambodhana", "ekavacana"):  "nāma",
+        ("sambodhana", "dvivacana"):  "nāmnī",
+        ("sambodhana", "bahuvacana"): "nāmāni",
+    }.get((vibhakti, vacana))
+
+
+def _generate_t_stem_marut(stem: str, vibhakti: str, vacana: str) -> Optional[str]:
+    """marut paradigm (t-stem masculine) with consonant sandhi (marudbhiḥ, marutsu)."""
+    if stem != "marut":
+        return None
+    return {
+        ("prathama",   "ekavacana"):  "marut",
+        ("prathama",   "dvivacana"):  "marutau",
+        ("prathama",   "bahuvacana"): "marutaḥ",
+        ("dvitiya",    "ekavacana"):  "marutam",
+        ("dvitiya",    "dvivacana"):  "marutau",
+        ("dvitiya",    "bahuvacana"): "marutaḥ",
+        ("trtiya",     "ekavacana"):  "marutā",
+        ("trtiya",     "dvivacana"):  "marudbhyām",
+        ("trtiya",     "bahuvacana"): "marudbhiḥ",
+        ("caturthi",   "ekavacana"):  "marute",
+        ("caturthi",   "dvivacana"):  "marudbhyām",
+        ("caturthi",   "bahuvacana"): "marudbhyaḥ",
+        ("pancami",    "ekavacana"):  "marutaḥ",
+        ("pancami",    "dvivacana"):  "marudbhyām",
+        ("pancami",    "bahuvacana"): "marudbhyaḥ",
+        ("shasthi",    "ekavacana"):  "marutaḥ",
+        ("shasthi",    "dvivacana"):  "marutoḥ",
+        ("shasthi",    "bahuvacana"): "marutām",
+        ("saptami",    "ekavacana"):  "maruti",
+        ("saptami",    "dvivacana"):  "marutoḥ",
+        ("saptami",    "bahuvacana"): "marutsu",
+        ("sambodhana", "ekavacana"):  "marut",
+        ("sambodhana", "dvivacana"):  "marutau",
+        ("sambodhana", "bahuvacana"): "marutaḥ",
+    }.get((vibhakti, vacana))
+
+
+def _generate_c_stem_vac(stem: str, vibhakti: str, vacana: str) -> Optional[str]:
+    """vāc paradigm (c-stem feminine) with consonant sandhi (vāgbhiḥ, vākṣu)."""
+    if stem != "vāc":
+        return None
+    return {
+        ("prathama",   "ekavacana"):  "vāk",
+        ("prathama",   "dvivacana"):  "vācau",
+        ("prathama",   "bahuvacana"): "vācaḥ",
+        ("dvitiya",    "ekavacana"):  "vācam",
+        ("dvitiya",    "dvivacana"):  "vācau",
+        ("dvitiya",    "bahuvacana"): "vācaḥ",
+        ("trtiya",     "ekavacana"):  "vācā",
+        ("trtiya",     "dvivacana"):  "vāgbhyām",
+        ("trtiya",     "bahuvacana"): "vāgbhiḥ",
+        ("caturthi",   "ekavacana"):  "vāce",
+        ("caturthi",   "dvivacana"):  "vāgbhyām",
+        ("caturthi",   "bahuvacana"): "vāgbhyaḥ",
+        ("pancami",    "ekavacana"):  "vācaḥ",
+        ("pancami",    "dvivacana"):  "vāgbhyām",
+        ("pancami",    "bahuvacana"): "vāgbhyaḥ",
+        ("shasthi",    "ekavacana"):  "vācaḥ",
+        ("shasthi",    "dvivacana"):  "vācoḥ",
+        ("shasthi",    "bahuvacana"): "vācām",
+        ("saptami",    "ekavacana"):  "vāci",
+        ("saptami",    "dvivacana"):  "vācoḥ",
+        ("saptami",    "bahuvacana"): "vākṣu",
+        ("sambodhana", "ekavacana"):  "vāk",
+        ("sambodhana", "dvivacana"):  "vācau",
+        ("sambodhana", "bahuvacana"): "vācaḥ",
+    }.get((vibhakti, vacana))
+
+
 def _generate_cell(stem: str, linga: str, vibhakti: str, vacana: str) -> Optional[str]:
+    if stem == "tad":
+        result = _generate_pronoun_tad(linga, vibhakti, vacana)
+        if result is not None:
+            return result
+    if stem == "rājan":
+        result = _generate_n_stem_rajan(stem, vibhakti, vacana)
+        if result is not None:
+            return result
+    if stem == "nāman":
+        result = _generate_n_stem_naman(stem, vibhakti, vacana)
+        if result is not None:
+            return result
+    if stem == "marut":
+        result = _generate_t_stem_marut(stem, vibhakti, vacana)
+        if result is not None:
+            return result
+    if stem == "vāc":
+        result = _generate_c_stem_vac(stem, vibhakti, vacana)
+        if result is not None:
+            return result
     if linga == "pullinga":
         return _generate_a_masculine(stem, vibhakti, vacana)
     if linga == "napumsakalinga":
