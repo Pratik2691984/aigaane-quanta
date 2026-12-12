@@ -1275,6 +1275,7 @@ class DerivationState:
     current_form: str = ""
     applications: list[RuleApplication] = field(default_factory=list)
     rejections: list[RuleRejection] = field(default_factory=list)
+    candidates: list["CandidateProvenance"] = field(default_factory=list)
     environment: str = "default"
     active_visibility_context: VisibilityContext = "main"
 
@@ -1300,3 +1301,14 @@ class DerivationState:
     def rejected_sutras(self) -> list[str]:
         """Return rejected sūtra IDs in recording order."""
         return [r.sutra_id for r in self.rejections]
+@dataclass(frozen=True)
+class CandidateProvenance:
+    """Candidate produced by a candidate generator; not a committed derivation step."""
+    direction: Literal["forward", "inverse"]
+    candidate_surface: str
+    rule_name: str
+    sutra_id: str
+    confidence: float
+    candidate_order: int
+    source_inputs: str
+    competing_rules: tuple[str, ...] = ()

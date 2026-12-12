@@ -6,6 +6,7 @@ composition (parts → surface) for Savarna-Dirgha, Guṇa, Vṛddhi, Yaṇ,
 """
 
 from typing import List, Tuple, Dict, Any, Optional
+from _prakriya import DerivationState, CandidateProvenance
 import _lexicon
 
 Candidate = Tuple[List[str], str, str, float]
@@ -212,7 +213,7 @@ def _invert_jastva(surface: str) -> List[Candidate]:
     return cands
 
 
-def invert_sandhi(surface: str) -> Tuple[List[Candidate], Optional[str]]:
+def invert_sandhi(surface: str, state: Optional[DerivationState] = None) -> Tuple[List[Candidate], Optional[str]]:
     raw = surface.strip()
     if len(raw) < 2:
         return ([], "surface_too_short")
@@ -240,6 +241,18 @@ def invert_sandhi(surface: str) -> Tuple[List[Candidate], Optional[str]]:
     sorted_cands = _sort_candidates(valid_candidates)
     if not sorted_cands:
         return ([], "no_lexical_matches")
+
+    if state is not None:
+        for order, (parts, rule, sutra, score) in enumerate(sorted_cands):
+            state.candidates.append(CandidateProvenance(
+                direction="inverse",
+                candidate_surface=" + ".join(parts),
+                rule_name=rule,
+                sutra_id=sutra,
+                confidence=score,
+                candidate_order=order,
+                source_inputs=raw,
+            ))
 
     return (sorted_cands, None)
 
@@ -466,7 +479,7 @@ def _sort_combine_candidates(cands: List[CombineCandidate]) -> List[CombineCandi
     return sorted(cands, key=sort_key)
 
 
-def combine_sandhi(left: str, right: str) -> Tuple[List[CombineCandidate], Optional[str]]:
+def combine_sandhi(left: str, right: str, state: Optional[DerivationState] = None) -> Tuple[List[CombineCandidate], Optional[str]]:
     """
     Forward composition: combine two padas into possible surface forms.
 
@@ -506,4 +519,15 @@ def combine_sandhi(left: str, right: str) -> Tuple[List[CombineCandidate], Optio
             seen[surface] = c
 
     sorted_cands = _sort_combine_candidates(list(seen.values()))
+    if state is not None:
+        for order, (surface, rule, sutra, score) in enumerate(sorted_cands):
+            state.candidates.append(CandidateProvenance(
+                direction="forward",
+                candidate_surface=surface,
+                rule_name=rule,
+                sutra_id=sutra,
+                confidence=score,
+                candidate_order=order,
+                source_inputs=f"{lft} + {rgt}",
+            ))
     return (sorted_cands, None)
