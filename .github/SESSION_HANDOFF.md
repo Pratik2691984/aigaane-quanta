@@ -116,3 +116,5 @@ The prior handoff described this as a 1-2 session build of a deterministic compo
 ### Note on prior handoff accuracy
 
 The handoff called `/api/v1/parse` the "last LLM path" and estimated 1-2 sessions. Correct on intent, wrong on mechanism and scope. The actual work was 2 small commits (~25 min). Future handoffs should verify mechanism (which file, which call site) and scope (how many routes) before estimating effort.
+
+- Verified: `https://api.aigaane.in/api/v3/sandhi/probe` returns HTTP 200 alongside Cloud Run backend `https://aigaane-api-868318261534.asia-south1.run.app`.
