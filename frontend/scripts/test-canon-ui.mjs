@@ -13,7 +13,7 @@ if (!existsSync(srcPath)) {
 
 const failures = [];
 const srcHtml = readFileSync(srcPath, "utf8");
-for (const token of ["canon-search-input", "/api/v3/corpus/browse", "/api/v3/corpus/search", "matched_themes", "browse-prev-btn", "browse-next-btn", "browse-page-info", "theme-pill"]) {
+for (const token of ["canon-search-input", "/api/v3/corpus/browse", "/api/v3/corpus/search", "matched_themes", "browse-prev-btn", "browse-next-btn", "browse-page-info", "theme-pill", "svara_only", "searchDebounceTimer", "AbortController", "browse-svara-only"]) {
   if (!srcHtml.includes(token)) {
     failures.push(`public/canon.html missing '${token}'`);
   }

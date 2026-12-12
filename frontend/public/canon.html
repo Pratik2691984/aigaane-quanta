@@ -220,6 +220,7 @@
           <option value="50">50</option>
         </select>
       </label>
+      <label style="display:inline-flex;align-items:center;gap:0.35rem;color:#cbd5e1;font-size:0.88rem;"><input type="checkbox" id="browse-svara-only" name="svara_only" /> Svara only</label>
       <button type="button" id="browse-load-btn">Load Verses</button>
     </div>
     <div id="browse-status" style="color: #94a3b8; font-size: 0.88rem; margin-bottom: 0.8rem;"></div>
@@ -440,7 +441,8 @@
           }
         }
         formatCorpusCounts();
-      } catch (_) {
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
         // Keep fallback counts (114,341 / 73,872) when offline or unreachable
       }
     }
@@ -525,6 +527,7 @@
     }
 
     let searchDebounceTimer = null;
+    let searchAbortController = null;
 
     function normalizeApiSearchItem(row) {
       const themes = Array.isArray(row.matched_themes) ? row.matched_themes : (Array.isArray(row.themes) ? row.themes : []);
@@ -553,8 +556,10 @@
         return;
       }
       try {
+        if (searchAbortController) searchAbortController.abort();
+        searchAbortController = new AbortController();
         const url = `${API_BASE}/api/v3/corpus/search?q=${encodeURIComponent(q)}&limit=20`;
-        const res = await fetch(url);
+        const res = await fetch(url, { signal: searchAbortController.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const apiRows = Array.isArray(data.results) ? data.results.map(normalizeApiSearchItem) : [];
@@ -597,8 +602,9 @@
       canonSearchInput.addEventListener('input', () => {
         clearTimeout(searchDebounceTimer);
         searchDebounceTimer = setTimeout(() => {
+          browseOffset = 0;
           runCanonSearchOrRender(activeFilter);
-        }, 180);
+        }, 250);
       });
     }
     if (canonSearchClear) {
@@ -623,6 +629,7 @@
 
     const browseSourceEl = document.getElementById('browse-source-select');
     const browseLimitEl = document.getElementById('browse-limit-select');
+    const browseSvaraOnlyEl = document.getElementById('browse-svara-only');
     const browseLoadBtn = document.getElementById('browse-load-btn');
     const browsePrevBtn = document.getElementById('browse-prev-btn');
     const browseNextBtn = document.getElementById('browse-next-btn');
@@ -648,6 +655,7 @@
       const offset = Math.max(0, Number(nextOffset) || 0);
       const selected = browseSourceEl ? browseSourceEl.value : '';
       const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+      if (browseSvaraOnlyEl && browseSvaraOnlyEl.checked) params.set('svara_only', '1');
       if (selected.startsWith('parvan:')) {
         params.set('parvan', selected.split(':')[1]);
       } else if (selected) {
@@ -717,6 +725,7 @@
     if (browseLoadBtn) browseLoadBtn.addEventListener('click', () => loadBrowsePage(0));
     if (browseSourceEl) browseSourceEl.addEventListener('change', () => loadBrowsePage(0));
     if (browseLimitEl) browseLimitEl.addEventListener('change', () => loadBrowsePage(0));
+    if (browseSvaraOnlyEl) browseSvaraOnlyEl.addEventListener('change', () => loadBrowsePage(0));
     if (browsePrevBtn) {
       browsePrevBtn.addEventListener('click', () => {
         const limit = Number(browseLimitEl ? browseLimitEl.value : 10) || 10;
