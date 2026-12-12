@@ -691,12 +691,16 @@
             ? `<a class="handoff-link" href="gandharva.html?text=${encodedText}">Send to Gāndharva 22-śruti</a>`
             : `<span class="handoff-link restrained" aria-disabled="true" title="Vedic recitation/sāman entry kept separate from 22-śruti synthesis">Gāndharva 22-śruti (Vedic boundary)</span>`;
 
+          const browseThemes = Array.isArray(v.matched_themes) ? v.matched_themes : (Array.isArray(v.themes) ? v.themes : []);
+          const themePillsHtml = browseThemes.map(t => `<span class="theme-pill">${String(t)}</span>`).join(' ');
+          const glossHtml = v.gloss ? `<div class="gloss-line" style="font-style:italic;opacity:0.9;">${String(v.gloss)}</div>` : '';
           const card = document.createElement('div');
           card.className = 'verse-card';
           card.innerHTML = `
             ${devText ? `<div class="dev">${devText}</div>` : ''}
             <div class="iast">${iastText}</div>
-            <div class="gloss-line">${v.meter ? `<span class="theme-pill">${v.meter}</span>` : ''}<span>${v.record_id || ''}</span></div>
+            <div class="gloss-line">${v.meter ? `<span class="theme-pill">${v.meter}</span>` : ''}${themePillsHtml}<span>${v.record_id || ''}</span></div>
+            ${glossHtml}
             <div class="meta"><span>${v.source || 'canon.db'} · Ch ${v.chapter ?? '?'}, V ${v.verse ?? '?'}</span><span class="provenance-tag">Provenance: canon.db</span></div>
             <div class="card-actions">
               ${gandharvaLink}
