@@ -104,6 +104,7 @@ def browse_verses(
     parvan: int | None = Query(default=None, ge=1, le=18),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    svara_only: bool = Query(default=False),
 ):
     """Browse canonical verses by optional source or Mahābhārata Parvan (1–18) with real total count."""
     if not CANON_DB_PATH.exists():
@@ -122,6 +123,8 @@ def browse_verses(
     if effective_source is not None:
         where_clauses.append("source = ?")
         params.append(effective_source)
+    if svara_only:
+        where_clauses.append("svara_text IS NOT NULL")
 
     where_sql = f" WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
 
