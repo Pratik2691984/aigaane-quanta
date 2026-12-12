@@ -50,3 +50,50 @@ def test_invert_sandhi_records_inverse_provenance_without_applications():
     assert len(state.candidates) == len(splits)
     assert all(c.direction == "inverse" for c in state.candidates)
     assert all(c.source_inputs == "ityapi" for c in state.candidates)
+
+
+def test_combine_api_include_provenance_flag():
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+
+    client = TestClient(app)
+    r_default = client.post(
+        "/api/v3/sandhi/combine",
+        json={"left": "hima", "right": "ālayaḥ"},
+    )
+    assert r_default.status_code == 200
+    assert "provenance" not in r_default.json()
+
+    r_prov = client.post(
+        "/api/v3/sandhi/combine",
+        json={"left": "hima", "right": "ālayaḥ", "include_provenance": True},
+    )
+    assert r_prov.status_code == 200
+    body = r_prov.json()
+    assert "provenance" in body
+    assert len(body["provenance"]) >= 1
+    assert body["provenance"][0]["direction"] == "forward"
+    assert body["provenance"][0]["sutra_id"] == "6.1.101"
+
+
+def test_split_api_include_provenance_flag():
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+
+    client = TestClient(app)
+    r_default = client.post(
+        "/api/v3/sandhi/split",
+        json={"text": "ityapi"},
+    )
+    assert r_default.status_code == 200
+    assert "provenance" not in r_default.json()
+
+    r_prov = client.post(
+        "/api/v3/sandhi/split",
+        json={"text": "ityapi", "include_provenance": True},
+    )
+    assert r_prov.status_code == 200
+    body = r_prov.json()
+    assert "provenance" in body
+    assert len(body["provenance"]) >= 1
+    assert body["provenance"][0]["direction"] == "inverse"

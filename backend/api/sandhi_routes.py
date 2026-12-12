@@ -21,7 +21,9 @@ _ENGINE_DIR = Path(__file__).resolve().parent.parent / "engine"
 if str(_ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(_ENGINE_DIR))
 
+import uuid
 from fastapi import APIRouter, HTTPException
+from _prakriya import DerivationState
 from pydantic import BaseModel, Field
 
 router = APIRouter(tags=["sandhi"])
@@ -54,12 +56,14 @@ class SandhiSplitRequest(BaseModel):
     text: str = Field(..., min_length=1, description="Surface form in SLP1, IAST, or Devanagari")
     max_candidates: int = Field(10, ge=1, le=50)
     include_legacy: bool = Field(False, description="Include deprecated legacy substring-split fallback")
+    include_provenance: bool = Field(False, description="Include CandidateProvenance entries in response")
 
 
 class SandhiCombineRequest(BaseModel):
     left: str = Field(..., min_length=1, description="Left pada in SLP1, IAST, or Devanagari")
     right: str = Field(..., min_length=1, description="Right pada in SLP1, IAST, or Devanagari")
     max_candidates: int = Field(5, ge=1, le=50)
+    include_provenance: bool = Field(False, description="Include CandidateProvenance entries in response")
 
 
 def _to_iast(text: str) -> str:
@@ -117,7 +121,8 @@ async def split_sandhi(payload: SandhiSplitRequest):
     # Primary: generative inversion on IAST
     if _SANDHI_GEN_OK and hasattr(_sandhi_gen, "invert_sandhi"):
         try:
-            result = _sandhi_gen.invert_sandhi(iast_form)
+            prov_state = DerivationState(derivation_id=f"split-{uuid.uuid4().hex[:8]}", current_form=iast_form) if payload.include_provenance else None
+            result = _sandhi_gen.invert_sandhi(iast_form, state=prov_state)
             if isinstance(result, tuple):
                 gen_cands, status = result
             else:
@@ -172,13 +177,29 @@ async def split_sandhi(payload: SandhiSplitRequest):
 
     final = sorted(seen.values(), key=lambda x: x["score"], reverse=True)[: payload.max_candidates]
 
-    return {
+    resp = {
         "surface": surface,
         "iast": iast_form,
         "count": len(final),
         "candidates": final,
         "errors": errors if errors else None,
     }
+    if payload.include_provenance:
+        prov_items = getattr(prov_state, "candidates", []) if prov_state is not None else []
+        resp["provenance"] = [
+            {
+                "direction": p.direction,
+                "candidate_surface": p.candidate_surface,
+                "rule_name": p.rule_name,
+                "sutra_id": p.sutra_id,
+                "confidence": p.confidence,
+                "candidate_order": p.candidate_order,
+                "source_inputs": p.source_inputs,
+                "competing_rules": list(p.competing_rules),
+            }
+            for p in prov_items
+        ]
+    return resp
 
 
 # ==============================================================================
@@ -220,7 +241,8 @@ async def combine_sandhi_route(payload: SandhiCombineRequest):
     errors = []
 
     try:
-        result = _sandhi_gen.combine_sandhi(left_iast, right_iast)
+        prov_state = DerivationState(derivation_id=f"comb-{uuid.uuid4().hex[:8]}", current_form=f"{left_iast} + {right_iast}") if payload.include_provenance else None
+        result = _sandhi_gen.combine_sandhi(left_iast, right_iast, state=prov_state)
         if isinstance(result, tuple):
             gen_cands, status = result
         else:
@@ -260,7 +282,7 @@ async def combine_sandhi_route(payload: SandhiCombineRequest):
 
     final = sorted(seen.values(), key=lambda x: x["score"], reverse=True)[: payload.max_candidates]
 
-    return {
+    resp = {
         "left": left,
         "right": right,
         "left_iast": left_iast,
@@ -269,6 +291,22 @@ async def combine_sandhi_route(payload: SandhiCombineRequest):
         "candidates": final,
         "errors": errors if errors else None,
     }
+    if payload.include_provenance:
+        prov_items = getattr(prov_state, "candidates", []) if prov_state is not None else []
+        resp["provenance"] = [
+            {
+                "direction": p.direction,
+                "candidate_surface": p.candidate_surface,
+                "rule_name": p.rule_name,
+                "sutra_id": p.sutra_id,
+                "confidence": p.confidence,
+                "candidate_order": p.candidate_order,
+                "source_inputs": p.source_inputs,
+                "competing_rules": list(p.competing_rules),
+            }
+            for p in prov_items
+        ]
+    return resp
 
 
 # ==============================================================================
