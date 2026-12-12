@@ -334,6 +334,143 @@ def _generate_c_stem_vac(stem: str, vibhakti: str, vacana: str) -> Optional[str]
     }.get((vibhakti, vacana))
 
 
+def _generate_in_stem(stem: str, vibhakti: str, vacana: str) -> Optional[str]:
+    """-in stem (possessive adjective, e.g. hastin -> hastī)."""
+    if not stem.endswith("in") or len(stem) < 3:
+        return None
+    base = stem[:-2]
+    table = {
+        ("prathama",   "ekavacana"):  base + "ī",
+        ("prathama",   "dvivacana"):  stem + "au",
+        ("prathama",   "bahuvacana"): stem + "aḥ",
+        ("dvitiya",    "ekavacana"):  stem + "am",
+        ("dvitiya",    "dvivacana"):  stem + "au",
+        ("dvitiya",    "bahuvacana"): stem + "aḥ",
+        ("trtiya",     "ekavacana"):  stem + "ā",
+        ("trtiya",     "dvivacana"):  base + "ibhyām",
+        ("trtiya",     "bahuvacana"):  base + "ibhiḥ",
+        ("caturthi",   "ekavacana"):  base + "ine",
+        ("caturthi",   "dvivacana"):  base + "ibhyām",
+        ("caturthi",   "bahuvacana"):  base + "ibhyaḥ",
+        ("pancami",    "ekavacana"):  base + "inaḥ",
+        ("pancami",    "dvivacana"):  base + "ibhyām",
+        ("pancami",    "bahuvacana"):  base + "ibhyaḥ",
+        ("shasthi",    "ekavacana"):  base + "inaḥ",
+        ("shasthi",    "dvivacana"):  base + "inoḥ",
+        ("shasthi",    "bahuvacana"):  base + "inām",
+        ("saptami",    "ekavacana"):  base + "ini",
+        ("saptami",    "dvivacana"):  base + "inoḥ",
+        ("saptami",    "bahuvacana"):  base + "iṣu",
+        ("sambodhana", "ekavacana"):  base + "in",
+        ("sambodhana", "dvivacana"):  stem + "au",
+        ("sambodhana", "bahuvacana"): stem + "aḥ",
+    }
+    return table.get((vibhakti, vacana))
+
+
+def _generate_as_neuter(stem: str, vibhakti: str, vacana: str) -> Optional[str]:
+    """-as neuter s-stem (manas, tapas)."""
+    if not stem.endswith("as") or len(stem) < 3:
+        return None
+    base = stem[:-2]
+    table = {
+        ("prathama",   "ekavacana"):  base + "aḥ",
+        ("prathama",   "dvivacana"):  base + "asī",
+        ("prathama",   "bahuvacana"):  base + "āṃsi",
+        ("dvitiya",    "ekavacana"):  base + "aḥ",
+        ("dvitiya",    "dvivacana"):  base + "asī",
+        ("dvitiya",    "bahuvacana"):  base + "āṃsi",
+        ("trtiya",     "ekavacana"):  base + "asā",
+        ("trtiya",     "dvivacana"):  base + "obhyām",
+        ("trtiya",     "bahuvacana"):  base + "obhiḥ",
+        ("caturthi",   "ekavacana"):  base + "ase",
+        ("caturthi",   "dvivacana"):  base + "obhyām",
+        ("caturthi",   "bahuvacana"):  base + "obhyaḥ",
+        ("pancami",    "ekavacana"):  base + "asaḥ",
+        ("pancami",    "dvivacana"):  base + "obhyām",
+        ("pancami",    "bahuvacana"):  base + "obhyaḥ",
+        ("shasthi",    "ekavacana"):  base + "asaḥ",
+        ("shasthi",    "dvivacana"):  base + "osoḥ",
+        ("shasthi",    "bahuvacana"):  base + "asām",
+        ("saptami",    "ekavacana"):  base + "asi",
+        ("saptami",    "dvivacana"):  base + "osoḥ",
+        ("saptami",    "bahuvacana"):  base + "aḥsu",
+        ("sambodhana", "ekavacana"):  base + "aḥ",
+        ("sambodhana", "dvivacana"):  base + "asī",
+        ("sambodhana", "bahuvacana"):  base + "āṃsi",
+    }
+    return table.get((vibhakti, vacana))
+
+
+
+def _generate_ii_uu_fem(stem: str, linga: str, vibhakti: str, vacana: str) -> Optional[str]:
+    """-ī / -ū feminine stems (nadī, vadhū)."""
+    if linga != "strilinga" or not stem.endswith(("ī", "ū")):
+        return None
+    base = stem[:-1] + "y" if stem.endswith("ī") else stem[:-1] + "v"
+    table = {
+        ("prathama",   "ekavacana"):  stem,
+        ("prathama",   "dvivacana"):  base + "au",
+        ("prathama",   "bahuvacana"): base + "aḥ",
+        ("dvitiya",    "ekavacana"):  base + "am",
+        ("dvitiya",    "dvivacana"):  base + "au",
+        ("dvitiya",    "bahuvacana"): base + "aḥ",
+        ("trtiya",     "ekavacana"):  base + "ā",
+        ("trtiya",     "dvivacana"):  stem + "bhyām",
+        ("trtiya",     "bahuvacana"): stem + "bhiḥ",
+        ("caturthi",   "ekavacana"):  base + "ai",
+        ("caturthi",   "dvivacana"):  stem + "bhyām",
+        ("caturthi",   "bahuvacana"): stem + "bhyaḥ",
+        ("pancami",    "ekavacana"):  base + "āḥ",
+        ("pancami",    "dvivacana"):  stem + "bhyām",
+        ("pancami",    "bahuvacana"): stem + "bhyaḥ",
+        ("shasthi",    "ekavacana"):  base + "āḥ",
+        ("shasthi",    "dvivacana"):  base + "oḥ",
+        ("shasthi",    "bahuvacana"): stem + "nām",
+        ("saptami",    "ekavacana"):  base + "ām",
+        ("saptami",    "dvivacana"):  base + "oḥ",
+        ("saptami",    "bahuvacana"): stem + "ṣu",
+        ("sambodhana", "ekavacana"):  stem[:-1] + ("i" if stem.endswith("ī") else "u"),
+        ("sambodhana", "dvivacana"):  base + "au",
+        ("sambodhana", "bahuvacana"): base + "aḥ",
+    }
+    return table.get((vibhakti, vacana))
+
+
+def _generate_r_stem(stem: str, vibhakti: str, vacana: str) -> Optional[str]:
+    """-ṛ agent/kinship stems (pitṛ, mātṛ, dātṛ)."""
+    if not stem.endswith("ṛ") or len(stem) < 4:
+        return None
+    base = stem[:-1]
+    table = {
+        ("prathama",   "ekavacana"):  base + "ā",
+        ("prathama",   "dvivacana"):  base + "arau",
+        ("prathama",   "bahuvacana"): base + "araḥ",
+        ("dvitiya",    "ekavacana"):  base + "aram",
+        ("dvitiya",    "dvivacana"):  base + "arau",
+        ("dvitiya",    "bahuvacana"): base + "ṝn",
+        ("trtiya",     "ekavacana"):  base + "rā",
+        ("trtiya",     "dvivacana"):  base + "ṛbhyām",
+        ("trtiya",     "bahuvacana"): base + "ṛbhiḥ",
+        ("caturthi",   "ekavacana"):  base + "re",
+        ("caturthi",   "dvivacana"):  base + "ṛbhyām",
+        ("caturthi",   "bahuvacana"): base + "ṛbhyaḥ",
+        ("pancami",    "ekavacana"):  base + "uḥ",
+        ("pancami",    "dvivacana"):  base + "ṛbhyām",
+        ("pancami",    "bahuvacana"): base + "ṛbhyaḥ",
+        ("shasthi",    "ekavacana"):  base + "uḥ",
+        ("shasthi",    "dvivacana"):  base + "roḥ",
+        ("shasthi",    "bahuvacana"): base + "ṝṇām",
+        ("saptami",    "ekavacana"):  base + "ari",
+        ("saptami",    "dvivacana"):  base + "roḥ",
+        ("saptami",    "bahuvacana"): base + "ṛṣu",
+        ("sambodhana", "ekavacana"):  base + "aḥ",
+        ("sambodhana", "dvivacana"):  base + "arau",
+        ("sambodhana", "bahuvacana"): base + "araḥ",
+    }
+    return table.get((vibhakti, vacana))
+
+
 def _generate_cell(stem: str, linga: str, vibhakti: str, vacana: str) -> Optional[str]:
     if stem == "tad":
         result = _generate_pronoun_tad(linga, vibhakti, vacana)
@@ -353,6 +490,22 @@ def _generate_cell(stem: str, linga: str, vibhakti: str, vacana: str) -> Optiona
             return result
     if stem == "vāc":
         result = _generate_c_stem_vac(stem, vibhakti, vacana)
+        if result is not None:
+            return result
+    if stem.endswith("in") and linga == "pullinga":
+        result = _generate_in_stem(stem, vibhakti, vacana)
+        if result is not None:
+            return result
+    if stem.endswith("as") and linga == "napumsakalinga":
+        result = _generate_as_neuter(stem, vibhakti, vacana)
+        if result is not None:
+            return result
+    if stem.endswith(("ī", "ū")) and linga == "strilinga":
+        result = _generate_ii_uu_fem(stem, linga, vibhakti, vacana)
+        if result is not None:
+            return result
+    if stem.endswith("ṛ") and linga == "pullinga":
+        result = _generate_r_stem(stem, vibhakti, vacana)
         if result is not None:
             return result
     if linga == "pullinga":
@@ -471,5 +624,13 @@ def list_stems() -> List[dict]:
         {"stem": "nāman",  "linga": "napumsakalinga", "meaning": "name (n-stem n.)"},
         {"stem": "marut",  "linga": "pullinga",       "meaning": "wind / Marut (t-stem m.)"},
         {"stem": "vāc",    "linga": "strilinga",      "meaning": "speech / word (c-stem f.)"},
+        {"stem": "hastin", "linga": "pullinga",       "meaning": "elephant (-in stem m.)"},
+        {"stem": "balin",  "linga": "pullinga",       "meaning": "strong (-in stem m.)"},
+        {"stem": "manas",  "linga": "napumsakalinga", "meaning": "mind (-as stem n.)"},
+        {"stem": "tapas",  "linga": "napumsakalinga", "meaning": "austerity (-as stem n.)"},
+        {"stem": "nadī",   "linga": "strilinga",      "meaning": "river (-ī stem f.)"},
+        {"stem": "vadhū",  "linga": "strilinga",      "meaning": "bride (-ū stem f.)"},
+        {"stem": "pitṛ",   "linga": "pullinga",       "meaning": "father (-ṛ stem m.)"},
+        {"stem": "mātṛ",   "linga": "strilinga",      "meaning": "mother (-ṛ stem f.)"},
     ]
     return presets
