@@ -1224,3 +1224,79 @@ def derive_form(form: str) -> Optional[PrakriyaTrace]:
     if fn is None:
         return None
     return fn()
+
+# ==============================================================================
+# Derivation State (Tripādī Session 1)
+#
+# Event-based model for tracking rule applications across a derivation.
+# NOT YET WIRED INTO ANY ENGINE. This is a data structure only.
+#
+# Design notes:
+#   - Applications are NOT deduplicated. The same sūtra may fire multiple
+#     times at different spans; each is a separate event.
+#   - Rejections carry a reason ("ineligible", "blocked", "superseded"),
+#     not just a boolean flag.
+#   - Visibility contexts model distinct rule-interaction/asiddha regimes:
+#         "main"      -- default, no asiddha framework active
+#         "tripadi"   -- 8.2.1 pūrvatrāsiddham (8.2.1-8.4.68 scope)
+#         "satva_tuk" -- 6.1.86 ṣatvatukor asiddhaḥ (local blocking)
+#         "abhiya"    -- 6.4.22 asiddhavad atrābhāt
+# ==============================================================================
+
+VisibilityContext = Literal["main", "tripadi", "satva_tuk", "abhiya"]
+RejectionReason = Literal["ineligible", "blocked", "superseded"]
+
+
+@dataclass(frozen=True)
+class RuleApplication:
+    """One event: a rule applied at a specific span with input/output snapshots."""
+    sutra_id: str
+    operation_id: str
+    input_snapshot: str
+    output_snapshot: str
+    target_span: tuple[int, int]
+    application_order: int
+    visibility_context: VisibilityContext
+
+
+@dataclass(frozen=True)
+class RuleRejection:
+    """One event: a rule was considered but not applied, with explicit reason."""
+    sutra_id: str
+    reason: RejectionReason
+    environment: str
+    visibility_context: VisibilityContext = "main"
+
+
+@dataclass
+class DerivationState:
+    """Accumulates application and rejection events across a derivation."""
+    derivation_id: str
+    current_form: str = ""
+    applications: list[RuleApplication] = field(default_factory=list)
+    rejections: list[RuleRejection] = field(default_factory=list)
+    environment: str = "default"
+    active_visibility_context: VisibilityContext = "main"
+
+    def next_application_order(self) -> int:
+        return len(self.applications)
+
+    def record_application(self, app: RuleApplication) -> None:
+        self.applications.append(app)
+
+    def record_rejection(self, rej: RuleRejection) -> None:
+        self.rejections.append(rej)
+
+    def set_visibility_context(self, ctx: VisibilityContext) -> None:
+        self.active_visibility_context = ctx
+
+    def is_tripadi(self) -> bool:
+        return self.active_visibility_context == "tripadi"
+
+    def applied_sutras(self) -> list[str]:
+        """Return sūtra IDs in application order (duplicates preserved)."""
+        return [a.sutra_id for a in self.applications]
+
+    def rejected_sutras(self) -> list[str]:
+        """Return rejected sūtra IDs in recording order."""
+        return [r.sutra_id for r in self.rejections]
