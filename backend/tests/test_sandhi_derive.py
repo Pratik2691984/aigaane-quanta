@@ -146,3 +146,85 @@ def test_derive_sandhi_abhiya_does_not_affect_combine_sandhi():
     cands, status = combine_sandhi("rāmaḥ", "gacchati", state=None)
     assert status is None
     assert any(c[1] == "visarga_o" for c in cands)
+def test_derive_api_sutras_fired_in_main_and_tripadi_contexts():
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+
+    client = TestClient(app)
+
+    r_main = client.post(
+        "/api/v3/sandhi/derive",
+        json={"left": "deva", "right": "indraḥ", "visibility_context": "main"},
+    )
+    assert r_main.status_code == 200
+    body_main = r_main.json()
+    assert body_main["derived"]["surface"] == "devendraḥ"
+    assert body_main["sutras_fired"] == ["6.1.87"]
+    assert len(body_main["applications"]) == 1
+
+    r_tripadi = client.post(
+        "/api/v3/sandhi/derive",
+        json={"left": "tat", "right": "iti", "visibility_context": "tripadi"},
+    )
+    assert r_tripadi.status_code == 200
+    body_tripadi = r_tripadi.json()
+    assert body_tripadi["derived"]["surface"] == "taditi"
+    assert body_tripadi["sutras_fired"] == ["8.2.39"]
+
+
+def test_derive_api_blocks_tripadi_sutra_in_main_context():
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+
+    client = TestClient(app)
+    r = client.post(
+        "/api/v3/sandhi/derive",
+        json={"left": "tat", "right": "iti", "visibility_context": "main"},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["derived"] is None
+    assert body["sutras_fired"] == []
+    assert body["applications"] == []
+
+
+def test_derive_api_rejects_empty_sides():
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+
+    client = TestClient(app)
+    r = client.post("/api/v3/sandhi/derive", json={"left": "   ", "right": "iti"})
+    assert r.status_code == 400
+
+
+def test_derive_api_supports_satva_tuk_and_abhiya_contexts():
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+
+    client = TestClient(app)
+    r_satva = client.post(
+        "/api/v3/sandhi/derive",
+        json={"left": "tat", "right": "ca", "visibility_context": "satva_tuk"},
+    )
+    assert r_satva.status_code == 200
+    assert r_satva.json()["derived"] is None
+    assert r_satva.json()["sutras_fired"] == []
+
+    r_abhiya = client.post(
+        "/api/v3/sandhi/derive",
+        json={"left": "rāmaḥ", "right": "gacchati", "visibility_context": "abhiya"},
+    )
+    assert r_abhiya.status_code == 200
+    assert r_abhiya.json()["derived"] is None
+    assert r_abhiya.json()["sutras_fired"] == []
+
+
+def test_derive_api_leaves_combine_endpoint_contract_unchanged():
+    from fastapi.testclient import TestClient
+    from backend.api.main import app
+
+    client = TestClient(app)
+    r = client.post("/api/v3/sandhi/combine", json={"left": "hima", "right": "ālayaḥ"})
+    assert r.status_code == 200
+    assert "provenance" not in r.json()
+    assert r.json()["candidates"][0]["sutra"] == "6.1.101"
