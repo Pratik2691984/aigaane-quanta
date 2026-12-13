@@ -6,7 +6,14 @@ composition (parts → surface) for Savarna-Dirgha, Guṇa, Vṛddhi, Yaṇ,
 """
 
 from typing import List, Tuple, Dict, Any, Optional
-from _prakriya import DerivationState, CandidateProvenance, RuleApplication, RuleRejection
+from _prakriya import (
+    DerivationState,
+    CandidateProvenance,
+    RuleApplication,
+    RuleRejection,
+    CompetingRuleSpec,
+    RuleConflictResolver,
+)
 import _lexicon
 
 Candidate = Tuple[List[str], str, str, float]
@@ -650,6 +657,27 @@ _SEQUENTIAL_SANDHI_STEPS = (
 )
 
 
+def _sutra_order_key(sutra_id: str) -> int:
+    """Numeric Aṣṭādhyāyī coordinate key (a*10000 + b*100 + c) for 1.4.2 tie-break."""
+    try:
+        a, b, c = (int(part) for part in sutra_id.split("."))
+        return a * 10000 + b * 100 + c
+    except Exception:
+        return 0
+
+
+def _build_competing_spec(sutra: str, rule: str) -> CompetingRuleSpec:
+    """Build CompetingRuleSpec without inventing unverified apavada/nitya/antaranga flags."""
+    return CompetingRuleSpec(
+        sutra_id=sutra,
+        rule_name=rule,
+        is_apavada=False,
+        is_nitya=False,
+        is_antaranga=False,
+        sutra_order=_sutra_order_key(sutra),
+    )
+
+
 def derive_sandhi(
     left: str,
     right: str,
@@ -666,6 +694,7 @@ def derive_sandhi(
     if len(lft) < 1 or len(rgt) < 1:
         return None
 
+    eligible: list[tuple[str, str, str, float, tuple[int, int], CompetingRuleSpec]] = []
     for step_fn in _SEQUENTIAL_SANDHI_STEPS:
         outcome = step_fn(lft, rgt)
         if outcome is None:
@@ -701,19 +730,33 @@ def derive_sandhi(
                 )
             )
             continue
-        order = state.next_application_order()
-        state.record_application(
-            RuleApplication(
-                sutra_id=sutra,
-                operation_id=f"derive-op-{order}",
-                input_snapshot=f"{lft} + {rgt}",
-                output_snapshot=surface,
-                target_span=span,
-                application_order=order,
-                visibility_context=state.active_visibility_context,
+        eligible.append((surface, rule, sutra, score, span, _build_competing_spec(sutra, rule)))
+
+    if not eligible:
+        return None
+
+    winner_spec = RuleConflictResolver().resolve(
+        [item[5] for item in eligible],
+        state=state,
+    )
+    if winner_spec is None:
+        return None
+
+    for surface, rule, sutra, score, span, spec in eligible:
+        if spec.sutra_id == winner_spec.sutra_id and spec.rule_name == winner_spec.rule_name:
+            order = state.next_application_order()
+            state.record_application(
+                RuleApplication(
+                    sutra_id=sutra,
+                    operation_id=f"derive-op-{order}",
+                    input_snapshot=f"{lft} + {rgt}",
+                    output_snapshot=surface,
+                    target_span=span,
+                    application_order=order,
+                    visibility_context=state.active_visibility_context,
+                )
             )
-        )
-        state.current_form = surface
-        return (surface, rule, sutra, score)
+            state.current_form = surface
+            return (surface, rule, sutra, score)
 
     return None

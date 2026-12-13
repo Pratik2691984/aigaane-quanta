@@ -228,3 +228,64 @@ def test_derive_api_leaves_combine_endpoint_contract_unchanged():
     assert r.status_code == 200
     assert "provenance" not in r.json()
     assert r.json()["candidates"][0]["sutra"] == "6.1.101"
+# --- Tripadi v1.0: RuleConflictResolver dispatch verification ---
+
+def test_derive_sandhi_resolver_supersedes_loser_not_first_match(monkeypatch):
+    """derive_sandhi must resolve competing steps via RuleConflictResolver, not first-match."""
+    import backend.engine._sandhi_gen as sg
+    from backend.engine._prakriya import DerivationState
+
+    def _stub_guna(lft, rgt):
+        return ("STUB-GUNA", "guna", "6.1.87", 0.95, (0, 1))
+
+    def _stub_vrddhi(lft, rgt):
+        return ("STUB-VRDDHI", "vrddhi", "6.1.88", 0.95, (0, 1))
+
+    monkeypatch.setattr(sg, "_SEQUENTIAL_SANDHI_STEPS", (_stub_guna, _stub_vrddhi))
+
+    state = DerivationState(derivation_id="test-resolver-dispatch-1")
+    state.set_visibility_context("main")
+
+    result = sg.derive_sandhi("a", "i", state)
+
+    assert result is not None
+    assert result[0] == "STUB-VRDDHI"
+    assert result[2] == "6.1.88"
+    assert state.applied_sutras() == ["6.1.88"]
+    assert any(
+        r.sutra_id == "6.1.87" and r.reason == "superseded"
+        for r in state.rejections
+    )
+
+
+def test_derive_sandhi_blocked_still_blocked_not_superseded():
+    """Visibility gates must block Tripādī rules in main context rather than marking superseded."""
+    import backend.engine._sandhi_gen as sg
+    from backend.engine._prakriya import DerivationState
+
+    state = DerivationState(derivation_id="test-resolver-blocked-1")
+    state.set_visibility_context("main")
+
+    result = sg.derive_sandhi("tat", "iti", state)
+
+    assert result is None
+    assert any(
+        r.sutra_id == "8.2.39" and r.reason == "blocked"
+        for r in state.rejections
+    )
+
+
+def test_derive_sandhi_combine_invert_unchanged():
+    """Wiring RuleConflictResolver into derive_sandhi must leave combine_sandhi and invert_sandhi unchanged."""
+    import backend.engine._sandhi_gen as sg
+    from backend.engine._prakriya import DerivationState
+
+    cands, status = sg.combine_sandhi("deva", "indrah")
+    splits, inv_status = sg.invert_sandhi("devendrah")
+    assert status is None
+    assert any(c[2] == "6.1.87" for c in cands)
+    assert splits == []
+    assert inv_status == "no_rule_matches"
+
+    st = DerivationState(derivation_id="test-combine-invert-1")
+    assert st.applications == []
