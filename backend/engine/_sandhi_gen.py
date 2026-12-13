@@ -531,41 +531,127 @@ def combine_sandhi(left: str, right: str, state: Optional[DerivationState] = Non
                 source_inputs=f"{lft} + {rgt}",
             ))
     return (sorted_cands, None)
+def _step_savarna_dirgha(lft: str, rgt: str) -> Optional[tuple[str, str, str, float, tuple[int, int]]]:
+    span = (len(lft) - 1, len(lft) + 1)
+    if lft[-1] in ("a", "ā") and rgt[0] in ("a", "ā"):
+        return (lft[:-1] + "ā" + rgt[1:], "savarna_dirgha", "6.1.101", 0.95, span)
+    if lft[-1] in ("i", "ī") and rgt[0] in ("i", "ī"):
+        return (lft[:-1] + "ī" + rgt[1:], "savarna_dirgha", "6.1.101", 0.95, span)
+    if lft[-1] in ("u", "ū") and rgt[0] in ("u", "ū"):
+        return (lft[:-1] + "ū" + rgt[1:], "savarna_dirgha", "6.1.101", 0.95, span)
+    if lft[-1] in ("ṛ", "ṟ") and rgt[0] in ("ṛ", "ṟ"):
+        return (lft[:-1] + "ṟ" + rgt[1:], "savarna_dirgha", "6.1.101", 0.95, span)
+    if lft[-1] == "ḷ" and rgt[0] == "ḷ":
+        return (lft[:-1] + "ḷ" + rgt[1:], "savarna_dirgha", "6.1.101", 0.95, span)
+    return None
+
+
+def _step_guna(lft: str, rgt: str) -> Optional[tuple[str, str, str, float, tuple[int, int]]]:
+    if lft[-1] not in ("a", "ā") or rgt[0] not in "iīuūṛ":
+        return None
+    guna_map = {"i": "e", "ī": "e", "u": "o", "ū": "o", "ṛ": "ar"}
+    span = (len(lft) - 1, len(lft) + 1)
+    return (lft[:-1] + guna_map[rgt[0]] + rgt[1:], "guna", "6.1.87", 0.95, span)
+
+
+def _step_vrddhi(lft: str, rgt: str) -> Optional[tuple[str, str, str, float, tuple[int, int]]]:
+    if lft[-1] not in ("a", "ā") or not rgt.startswith(("e", "ai", "o", "au")):
+        return None
+    span = (len(lft) - 1, len(lft) + 1)
+    if rgt.startswith("ai"):
+        return (lft[:-1] + "ai" + rgt[2:], "vrddhi", "6.1.88", 0.92, span)
+    if rgt.startswith("au"):
+        return (lft[:-1] + "au" + rgt[2:], "vrddhi", "6.1.88", 0.92, span)
+    if rgt.startswith("e"):
+        return (lft[:-1] + "ai" + rgt[1:], "vrddhi", "6.1.88", 0.92, span)
+    return (lft[:-1] + "au" + rgt[1:], "vrddhi", "6.1.88", 0.92, span)
+
+
+def _step_yana(lft: str, rgt: str) -> Optional[tuple[str, str, str, float, tuple[int, int]]]:
+    if lft[-1] not in "iīuūṛṝḷ" or rgt[0] not in _VOWELS:
+        return None
+    repl = {"i": "y", "ī": "y", "u": "v", "ū": "v", "ṛ": "r", "ṝ": "r", "ḷ": "l"}[lft[-1]]
+    span = (len(lft) - 1, len(lft))
+    return (lft[:-1] + repl + rgt, "iko_yan_aci", "6.1.77", 0.93, span)
+
+
+def _step_visarga_purvarupa(lft: str, rgt: str) -> Optional[tuple[str, str, str, float, tuple[int, int]]]:
+    if not lft.endswith("aḥ") or not rgt.startswith("a"):
+        return None
+    span = (len(lft) - 2, len(lft) + 1)
+    return (lft[:-2] + "o '" + rgt[1:], "visarga_o_with_avagraha", "6.1.109", 0.97, span)
+
+
+def _step_visarga_o(lft: str, rgt: str) -> Optional[tuple[str, str, str, float, tuple[int, int]]]:
+    if not lft.endswith("aḥ") or rgt[0] not in _VOICED_STARTS:
+        return None
+    span = (len(lft) - 2, len(lft))
+    return (lft[:-2] + "o " + rgt, "visarga_o", "8.2.66", 0.95, span)
+
+
+def _step_jastva(lft: str, rgt: str) -> Optional[tuple[str, str, str, float, tuple[int, int]]]:
+    jastva_map = {"t": "d", "k": "g", "p": "b", "c": "j", "ṭ": "ḍ"}
+    if lft[-1] not in jastva_map or rgt[0] not in _VOICED_STARTS:
+        return None
+    span = (len(lft) - 1, len(lft))
+    return (lft[:-1] + jastva_map[lft[-1]] + rgt, "jastva", "8.2.39", 0.95, span)
+
+
+def _step_scutva(lft: str, rgt: str) -> Optional[tuple[str, str, str, float, tuple[int, int]]]:
+    span = (len(lft) - 1, len(lft))
+    if lft.endswith("t") and rgt.startswith("c"):
+        return (lft[:-1] + "c" + rgt, "ścutva", "8.4.40", 0.95, span)
+    if lft.endswith("t") and rgt.startswith("t"):
+        return (lft[:-1] + "tt" + rgt[1:], "ścutva", "8.4.40", 0.94, span)
+    return None
+
+
+_SEQUENTIAL_SANDHI_STEPS = (
+    _step_savarna_dirgha,
+    _step_guna,
+    _step_vrddhi,
+    _step_yana,
+    _step_visarga_purvarupa,
+    _step_visarga_o,
+    _step_jastva,
+    _step_scutva,
+)
+
+
 def derive_sandhi(
     left: str,
     right: str,
     state: DerivationState,
 ) -> Optional[CombineCandidate]:
     """
-    Minimal sequential sandhi derivation (Tripādī Path B — Session B2).
-    Applies a single eligible rule step on an evolving form and records
-    RuleApplication into `state.applications`. Leaves parallel candidate
-    generators (`combine_sandhi`, `invert_sandhi`) untouched.
+    Sequential sandhi derivation across core sandhi rules (Tripādī Path B — Session B3).
+    Commits one eligible rule step on an evolving form and records RuleApplication
+    into `state.applications`. Leaves parallel candidate generators (`combine_sandhi`,
+    `invert_sandhi`) untouched.
     """
     lft = (left or "").strip()
     rgt = (right or "").strip()
     if len(lft) < 1 or len(rgt) < 1:
         return None
 
-    jastva_map = {"t": "d", "k": "g", "p": "b", "c": "j", "ṭ": "ḍ"}
-    if lft[-1] in jastva_map and rgt[0] in _VOICED_STARTS:
-        voiced = jastva_map[lft[-1]]
-        updated_left = lft[:-1] + voiced
-        surface = updated_left + rgt
-        cand: CombineCandidate = (surface, "jastva", "8.2.39", 0.95)
+    for step_fn in _SEQUENTIAL_SANDHI_STEPS:
+        outcome = step_fn(lft, rgt)
+        if outcome is None:
+            continue
+        surface, rule, sutra, score, span = outcome
         order = state.next_application_order()
         state.record_application(
             RuleApplication(
-                sutra_id="8.2.39",
+                sutra_id=sutra,
                 operation_id=f"derive-op-{order}",
                 input_snapshot=f"{lft} + {rgt}",
                 output_snapshot=surface,
-                target_span=(len(lft) - 1, len(lft)),
+                target_span=span,
                 application_order=order,
                 visibility_context=state.active_visibility_context,
             )
         )
         state.current_form = surface
-        return cand
+        return (surface, rule, sutra, score)
 
     return None
