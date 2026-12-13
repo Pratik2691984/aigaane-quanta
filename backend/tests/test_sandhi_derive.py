@@ -98,3 +98,28 @@ def test_derive_sandhi_gate_leaves_combine_sandhi_untouched():
     cands, status = combine_sandhi("tat", "iti", state=None)
     assert status is None
     assert any(c == ("taditi", "jastva", "8.2.39", 0.95) for c in cands)
+def test_derive_sandhi_6_1_86_satva_tuk_independent_of_tripadi():
+    state = DerivationState(
+        derivation_id="b5-satva-tuk",
+        current_form="tat + ca",
+        active_visibility_context="satva_tuk",
+    )
+    res = derive_sandhi("tat", "ca", state=state)
+    assert res is None
+    assert state.applications == []
+    assert len(state.rejections) == 1
+    assert state.rejections[0].sutra_id == "8.4.40"
+    assert state.rejections[0].reason == "blocked"
+    assert state.rejections[0].visibility_context == "satva_tuk"
+
+
+def test_derive_sandhi_satva_tuk_does_not_block_adhyaya_6_rules():
+    state = DerivationState(
+        derivation_id="b5-satva-tuk-guna",
+        current_form="deva + indraḥ",
+        active_visibility_context="satva_tuk",
+    )
+    res = derive_sandhi("deva", "indraḥ", state=state)
+    assert res == ("devendraḥ", "guna", "6.1.87", 0.95)
+    assert len(state.applications) == 1
+    assert state.rejections == []

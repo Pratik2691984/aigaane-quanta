@@ -622,6 +622,14 @@ def _is_tripadi_sutra(sutra_id: str) -> bool:
         return False
     return True
 
+def _is_satva_tuk_suspended(sutra_id: str, state: DerivationState) -> bool:
+    """
+    Model 6.1.86 (ṣatvatukor asiddhaḥ) local suspension when active_visibility_context
+    is "satva_tuk": suspends sibilant/tUK-related final dental/visarga steps (8.2.66,
+    8.4.40) independently of the 8.2.1 Tripādī phase gate.
+    """
+    return state.active_visibility_context == "satva_tuk" and sutra_id in {"8.2.66", "8.4.40"}
+
 _SEQUENTIAL_SANDHI_STEPS = (
     _step_savarna_dirgha,
     _step_guna,
@@ -655,6 +663,16 @@ def derive_sandhi(
         if outcome is None:
             continue
         surface, rule, sutra, score, span = outcome
+        if _is_satva_tuk_suspended(sutra, state):
+            state.record_rejection(
+                RuleRejection(
+                    sutra_id=sutra,
+                    reason="blocked",
+                    environment=f"{lft} + {rgt}",
+                    visibility_context=state.active_visibility_context,
+                )
+            )
+            continue
         if _is_tripadi_sutra(sutra) and state.active_visibility_context == "main":
             state.record_rejection(
                 RuleRejection(
