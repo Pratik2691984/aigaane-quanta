@@ -1312,3 +1312,61 @@ class CandidateProvenance:
     candidate_order: int
     source_inputs: str
     competing_rules: tuple[str, ...] = ()
+# ==============================================================================
+# Formal Rule Conflict Resolver (Tripādī Path B — Session B1)
+#
+# Resolves competing candidate rules on the same target span/context using:
+#   1. Apavāda (exception) over utsarga (general rule)
+#   2. Nitya (obligatory) over anitya (optional/non-obligatory)
+#   3. Antaraṅga (internal) over bahiraṅga (external)
+#   4. Vipratiṣedhe paraṃ kāryam (1.4.2) only when equally strong on the above
+#
+# Not wired into _sandhi_gen.py yet; existing engine behavior is unchanged.
+# ==============================================================================
+
+ConflictStrength = Literal["apavada", "utsarga", "nitya", "anitya", "antaranga", "bahiranga", "neutral"]
+
+
+@dataclass(frozen=True)
+class CompetingRuleSpec:
+    """Metadata describing a competing rule candidate for conflict resolution."""
+    sutra_id: str
+    rule_name: str
+    is_apavada: bool = False
+    is_nitya: bool = False
+    is_antaranga: bool = False
+    sutra_order: int = 0
+
+
+class RuleConflictResolver:
+    """Deterministic conflict resolver following apavāda -> nitya -> antaraṅga -> 1.4.2."""
+
+    @staticmethod
+    def _rank_tuple(spec: CompetingRuleSpec) -> tuple[int, int, int, int]:
+        return (
+            1 if spec.is_apavada else 0,
+            1 if spec.is_nitya else 0,
+            1 if spec.is_antaranga else 0,
+            spec.sutra_order,
+        )
+
+    def resolve(
+        self,
+        candidates: list[CompetingRuleSpec],
+        state: Optional[DerivationState] = None,
+    ) -> Optional[CompetingRuleSpec]:
+        if not candidates:
+            return None
+        ranked = sorted(candidates, key=self._rank_tuple, reverse=True)
+        winner = ranked[0]
+        if state is not None:
+            for loser in ranked[1:]:
+                state.record_rejection(
+                    RuleRejection(
+                        sutra_id=loser.sutra_id,
+                        reason="superseded",
+                        environment=state.environment,
+                        visibility_context=state.active_visibility_context,
+                    )
+                )
+        return winner
