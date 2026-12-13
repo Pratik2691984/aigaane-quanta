@@ -6,7 +6,7 @@ composition (parts → surface) for Savarna-Dirgha, Guṇa, Vṛddhi, Yaṇ,
 """
 
 from typing import List, Tuple, Dict, Any, Optional
-from _prakriya import DerivationState, CandidateProvenance, RuleApplication
+from _prakriya import DerivationState, CandidateProvenance, RuleApplication, RuleRejection
 import _lexicon
 
 Candidate = Tuple[List[str], str, str, float]
@@ -606,6 +606,22 @@ def _step_scutva(lft: str, rgt: str) -> Optional[tuple[str, str, str, float, tup
     return None
 
 
+def _is_tripadi_sutra(sutra_id: str) -> bool:
+    """Return True if sūtra belongs to Tripādī (8.2.1 - 8.4.68)."""
+    parts = sutra_id.split(".")
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        return False
+    adhyaya, pada, sutra = int(parts[0]), int(parts[1]), int(parts[2])
+    if adhyaya != 8:
+        return False
+    if pada < 2 or pada > 4:
+        return False
+    if pada == 2 and sutra < 1:
+        return False
+    if pada == 4 and sutra > 68:
+        return False
+    return True
+
 _SEQUENTIAL_SANDHI_STEPS = (
     _step_savarna_dirgha,
     _step_guna,
@@ -639,6 +655,16 @@ def derive_sandhi(
         if outcome is None:
             continue
         surface, rule, sutra, score, span = outcome
+        if _is_tripadi_sutra(sutra) and state.active_visibility_context == "main":
+            state.record_rejection(
+                RuleRejection(
+                    sutra_id=sutra,
+                    reason="blocked",
+                    environment=f"{lft} + {rgt}",
+                    visibility_context=state.active_visibility_context,
+                )
+            )
+            continue
         order = state.next_application_order()
         state.record_application(
             RuleApplication(
