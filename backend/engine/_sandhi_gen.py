@@ -6,7 +6,7 @@ composition (parts → surface) for Savarna-Dirgha, Guṇa, Vṛddhi, Yaṇ,
 """
 
 from typing import List, Tuple, Dict, Any, Optional
-from _prakriya import DerivationState, CandidateProvenance
+from _prakriya import DerivationState, CandidateProvenance, RuleApplication
 import _lexicon
 
 Candidate = Tuple[List[str], str, str, float]
@@ -531,3 +531,41 @@ def combine_sandhi(left: str, right: str, state: Optional[DerivationState] = Non
                 source_inputs=f"{lft} + {rgt}",
             ))
     return (sorted_cands, None)
+def derive_sandhi(
+    left: str,
+    right: str,
+    state: DerivationState,
+) -> Optional[CombineCandidate]:
+    """
+    Minimal sequential sandhi derivation (Tripādī Path B — Session B2).
+    Applies a single eligible rule step on an evolving form and records
+    RuleApplication into `state.applications`. Leaves parallel candidate
+    generators (`combine_sandhi`, `invert_sandhi`) untouched.
+    """
+    lft = (left or "").strip()
+    rgt = (right or "").strip()
+    if len(lft) < 1 or len(rgt) < 1:
+        return None
+
+    jastva_map = {"t": "d", "k": "g", "p": "b", "c": "j", "ṭ": "ḍ"}
+    if lft[-1] in jastva_map and rgt[0] in _VOICED_STARTS:
+        voiced = jastva_map[lft[-1]]
+        updated_left = lft[:-1] + voiced
+        surface = updated_left + rgt
+        cand: CombineCandidate = (surface, "jastva", "8.2.39", 0.95)
+        order = state.next_application_order()
+        state.record_application(
+            RuleApplication(
+                sutra_id="8.2.39",
+                operation_id=f"derive-op-{order}",
+                input_snapshot=f"{lft} + {rgt}",
+                output_snapshot=surface,
+                target_span=(len(lft) - 1, len(lft)),
+                application_order=order,
+                visibility_context=state.active_visibility_context,
+            )
+        )
+        state.current_form = surface
+        return cand
+
+    return None
