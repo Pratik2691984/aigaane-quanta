@@ -123,3 +123,26 @@ def test_derive_sandhi_satva_tuk_does_not_block_adhyaya_6_rules():
     assert res == ("devendraḥ", "guna", "6.1.87", 0.95)
     assert len(state.applications) == 1
     assert state.rejections == []
+def test_derive_sandhi_6_4_22_abhiya_opacity_without_order_gate():
+    state = DerivationState(
+        derivation_id="b6-abhiya-opaque",
+        current_form="rāmaḥ + gacchati",
+        active_visibility_context="abhiya",
+    )
+    res_blocked = derive_sandhi("rāmaḥ", "gacchati", state=state)
+    assert res_blocked is None
+    assert state.applications == []
+    assert len(state.rejections) == 1
+    assert state.rejections[0].sutra_id == "8.2.66"
+    assert state.rejections[0].visibility_context == "abhiya"
+
+    res_allowed = derive_sandhi("deva", "indraḥ", state=state)
+    assert res_allowed == ("devendraḥ", "guna", "6.1.87", 0.95)
+    assert len(state.applications) == 1
+    assert state.applications[0].sutra_id == "6.1.87"
+
+
+def test_derive_sandhi_abhiya_does_not_affect_combine_sandhi():
+    cands, status = combine_sandhi("rāmaḥ", "gacchati", state=None)
+    assert status is None
+    assert any(c[1] == "visarga_o" for c in cands)

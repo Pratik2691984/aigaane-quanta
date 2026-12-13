@@ -630,6 +630,14 @@ def _is_satva_tuk_suspended(sutra_id: str, state: DerivationState) -> bool:
     """
     return state.active_visibility_context == "satva_tuk" and sutra_id in {"8.2.66", "8.4.40"}
 
+def _is_abhiya_opaque(sutra_id: str, state: DerivationState) -> bool:
+    """
+    Model 6.4.22 (asiddhavad atrābhāt) opacity when active_visibility_context
+    is "abhiya": treats visarga-o (8.2.66) as opaque to subsequent sequential
+    steps without imposing linear sūtra-order gating across rules.
+    """
+    return state.active_visibility_context == "abhiya" and sutra_id == "8.2.66"
+
 _SEQUENTIAL_SANDHI_STEPS = (
     _step_savarna_dirgha,
     _step_guna,
@@ -663,6 +671,16 @@ def derive_sandhi(
         if outcome is None:
             continue
         surface, rule, sutra, score, span = outcome
+        if _is_abhiya_opaque(sutra, state):
+            state.record_rejection(
+                RuleRejection(
+                    sutra_id=sutra,
+                    reason="blocked",
+                    environment=f"{lft} + {rgt}",
+                    visibility_context=state.active_visibility_context,
+                )
+            )
+            continue
         if _is_satva_tuk_suspended(sutra, state):
             state.record_rejection(
                 RuleRejection(
