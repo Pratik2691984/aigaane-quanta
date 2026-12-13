@@ -289,3 +289,34 @@ def test_derive_sandhi_combine_invert_unchanged():
 
     st = DerivationState(derivation_id="test-combine-invert-1")
     assert st.applications == []
+# --- Tripadi v1.0: DerivationOrchestrator verification ---
+
+def test_orchestrator_status_labels():
+    from backend.engine._orchestrator import DerivationOrchestrator, DerivationRequest
+
+    orch = DerivationOrchestrator()
+
+    ok = orch.derive(DerivationRequest(left="deva", right="indrah", visibility_context="main"))
+    assert ok.derived is not None
+    surface = ok.derived[0] if isinstance(ok.derived, (tuple, list)) else ok.derived.surface
+    assert surface == "devendrah"
+    assert ok.sutras_fired == ["6.1.87"]
+    assert ok.status in ("Golden case", "Deterministic (unverified)")
+    assert ok.engine_version and ok.git_commit
+
+    uncovered = orch.derive(DerivationRequest(left="tat", right="iti", visibility_context="main"))
+    assert uncovered.derived is None
+    assert uncovered.status.startswith("Phase-blocked (")
+    assert any(r.reason == "blocked" for r in uncovered.rejections)
+
+
+def test_orchestrator_tripadi_still_works():
+    from backend.engine._orchestrator import DerivationOrchestrator, DerivationRequest
+
+    out = DerivationOrchestrator().derive(
+        DerivationRequest(left="tat", right="iti", visibility_context="tripadi")
+    )
+    assert out.derived is not None
+    surface = out.derived[0] if isinstance(out.derived, (tuple, list)) else out.derived.surface
+    assert surface == "taditi"
+    assert out.sutras_fired == ["8.2.39"]

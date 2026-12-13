@@ -23,6 +23,7 @@ if str(_ENGINE_DIR) not in sys.path:
 
 import uuid
 from fastapi import APIRouter, HTTPException
+from _orchestrator import DerivationOrchestrator, DerivationRequest
 from _prakriya import DerivationState
 from pydantic import BaseModel, Field
 
@@ -70,6 +71,7 @@ class SandhiDeriveRequest(BaseModel):
     left: str = Field(..., min_length=1, description="Left pada in SLP1, IAST, or Devanagari")
     right: str = Field(..., min_length=1, description="Right pada in SLP1, IAST, or Devanagari")
     visibility_context: str = Field("main", description="Derivation visibility context: main, tripadi, satva_tuk, or abhiya")
+    script: str = Field("IAST", description="Input script hint: IAST, SLP1, or Devanagari")
 
 
 def _to_iast(text: str) -> str:
@@ -334,13 +336,35 @@ async def derive_sandhi_route(payload: SandhiDeriveRequest):
 
     left_iast = _to_iast(left)
     right_iast = _to_iast(right)
-    drv_state = DerivationState(
-        derivation_id=f"drv-{uuid.uuid4().hex[:8]}",
-        current_form=f"{left_iast} + {right_iast}",
-        active_visibility_context=ctx,
+
+    orch = DerivationOrchestrator()
+    res = orch.derive(
+        DerivationRequest(
+            left=left_iast,
+            right=right_iast,
+            visibility_context=ctx,
+            script=payload.script,
+        )
     )
 
-    candidate = _sandhi_gen.derive_sandhi(left_iast, right_iast, state=drv_state)
+    derived_obj = res.derived
+    if derived_obj is None:
+        derived_payload = None
+    elif isinstance(derived_obj, (tuple, list)) and len(derived_obj) >= 4:
+        derived_payload = {
+            "surface": derived_obj[0],
+            "rule": derived_obj[1],
+            "sutra": derived_obj[2],
+            "score": derived_obj[3],
+        }
+    else:
+        derived_payload = {
+            "surface": getattr(derived_obj, "surface", None),
+            "rule": getattr(derived_obj, "rule", None),
+            "sutra": getattr(derived_obj, "sutra", None),
+            "score": getattr(derived_obj, "score", None),
+        }
+
     apps = [
         {
             "sutra_id": a.sutra_id,
@@ -351,24 +375,31 @@ async def derive_sandhi_route(payload: SandhiDeriveRequest):
             "application_order": a.application_order,
             "visibility_context": a.visibility_context,
         }
-        for a in drv_state.applications
+        for a in res.applications
     ]
-    sutras_fired = [a.sutra_id for a in drv_state.applications]
+    rejections = [
+        {
+            "sutra_id": r.sutra_id,
+            "reason": r.reason,
+            "environment": r.environment,
+            "visibility_context": r.visibility_context,
+        }
+        for r in res.rejections
+    ]
 
     return {
         "left": left,
         "right": right,
         "left_iast": left_iast,
         "right_iast": right_iast,
-        "visibility_context": drv_state.active_visibility_context,
-        "derived": {
-            "surface": candidate[0],
-            "rule": candidate[1],
-            "sutra": candidate[2],
-            "score": candidate[3],
-        } if candidate is not None else None,
-        "sutras_fired": sutras_fired,
+        "visibility_context": ctx,
+        "derived": derived_payload,
+        "sutras_fired": res.sutras_fired,
         "applications": apps,
+        "rejections": rejections,
+        "status": res.status,
+        "engine_version": res.engine_version,
+        "git_commit": res.git_commit,
     }
 
 
