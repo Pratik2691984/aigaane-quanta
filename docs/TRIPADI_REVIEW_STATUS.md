@@ -17,6 +17,6 @@
 
 ## Notes
 
-- Packet pinned to commit `5e84dc3` (`blob/5e84dc3/docs/TRIPADI_REVIEW_PACKET.md`). Do not regenerate or modify `docs/TRIPADI_REVIEW_PACKET.md` or add corpus entries until a reviewer responds.
+- Email body and `master` match the updated packet format (Acceptance Criteria Summary bullet list and Expected / Observed Behavior trace table). The fallback link in the initial email points to `blob/5e84dc3/docs/TRIPADI_REVIEW_PACKET.md` (prior format with substantively identical content). Do not regenerate or modify `docs/TRIPADI_REVIEW_PACKET.md` or add corpus entries while external review is pending; use the current `master` link in any follow-up.
 - Reviewer checklist item 4 (`bhānu + udayaḥ`, `6.1.101` vs. `6.1.77`) is open for scholarly arbitration; do not modify `RuleConflictResolver` to self-resolve it beforehand.
 - Expected response window is roughly 2–6 weeks, with a single follow-up around the 2-week mark (`2027-01-06`).
