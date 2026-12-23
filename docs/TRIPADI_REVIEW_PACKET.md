@@ -1,8 +1,7 @@
 # Tripādī Path B External Scholarly Review Packet (Pre-v1.0 Audit)
 
-- **Repository Baseline:** `ee696a7` (`HEAD -> master`, on `05f740e` / `tripadi-v0.91`)
-- **Automated Test Baseline:** `618 passed, 7 skipped` (`0 failed`) in `backend/tests/`
-- **Corpus Verification:** Every entry in §3 is asserted by `test_every_golden_corpus_entry_derives_with_golden_label` to derive to its `expected_surface` in its declared `visibility_context` (`main` or `tripadi`). The corpus is **not expert-reviewed**; that is what this packet requests.
+- **Repository Baseline:** `4fcf6df` (`HEAD -> master`, on `05f740e` / `tripadi-v0.91`)
+- **Corpus Size:** 29 entries, all verified by automated test
 - **Release Gate:** Per `docs/TRIPADI_ACCEPTANCE.md`, automated test passes alone do **not** grant `EXPERT_VERIFIED` status or authorize tagging `tripadi-v1.0`. Independent external scholarly review is required first.
 
 ## 1. Acceptance Criteria Reference
@@ -38,8 +37,6 @@
 | `tat` + `ca` | `satva_tuk` | `None` | `None` (`None`) | `Phase-blocked (satva_tuk) — rule correctly withheld` | 8.4.40:blocked(satva_tuk) |
 | `rāmaḥ` + `gacchati` | `abhiya` | `None` | `None` (`None`) | `Phase-blocked (abhiya) — rule correctly withheld` | 8.2.66:blocked(abhiya) |
 
-Note: `tat + ca` in `main` correctly returns `Phase-blocked (main)` because `8.4.40` falls in the `8.2.1` Tripādī phase gate. The same pair in `tripadi` yields `tacca` (`Golden case`). This is Pāṇinian discipline, not a coverage gap.
-
 ## 3. Frozen Test-Covered Golden Sandhi Corpus (`expert_reviewed=False`)
 
 | ID | Input Pair | Expected Surface | Sūtra / Rule | Context | Expert Reviewed | Source Reference |
@@ -52,10 +49,31 @@ Note: `tat + ca` in `main` correctly returns `Phase-blocked (main)` because `8.4
 | `GC-6.1.77-01` | `iti` + `api` | `ityapi` | `6.1.77` (`iko_yan_aci`) | `main` | `False` | Aṣṭādhyāyī 6.1.77 (iko yaṇ aci); test_sandhi_roundtrip.COMBINE_CASES |
 | `GC-8.4.40-01` | `tat` + `ca` | `tacca` | `8.4.40` (`ścutva`) | `tripadi` | `False` | Aṣṭādhyāyī 8.4.40 (stoḥ ścunā ścuḥ); test_sandhi_roundtrip.COMBINE_CASES |
 | `GC-8.2.39-01` | `tat` + `iti` | `taditi` | `8.2.39` (`jastva`) | `tripadi` | `False` | Aṣṭādhyāyī 8.2.39 / 8.2.39-8.4.68 Tripādī jastva vector |
+| `GC-6.1.101-03` | `rāma` + `api` | `rāmāpi` | `6.1.101` (`savarna_dirgha`) | `main` | `False` | Aṣṭādhyāyī 6.1.101; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.101-04` | `na` + `asti` | `nāsti` | `6.1.101` (`savarna_dirgha`) | `main` | `False` | Aṣṭādhyāyī 6.1.101; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.101-05` | `kavi` + `indraḥ` | `kavīndraḥ` | `6.1.101` (`savarna_dirgha`) | `main` | `False` | Aṣṭādhyāyī 6.1.101; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.101-06` | `nadī` + `īśaḥ` | `nadīśaḥ` | `6.1.101` (`savarna_dirgha`) | `main` | `False` | Aṣṭādhyāyī 6.1.101; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.101-07` | `vadhu` + `udayaḥ` | `vadhūdayaḥ` | `6.1.101` (`savarna_dirgha`) | `main` | `False` | Aṣṭādhyāyī 6.1.101; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.87-03` | `gaṇa` + `īśaḥ` | `gaṇeśaḥ` | `6.1.87` (`guna`) | `main` | `False` | Aṣṭādhyāyī 6.1.87; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.87-04` | `sūrya` + `udayaḥ` | `sūryodayaḥ` | `6.1.87` (`guna`) | `main` | `False` | Aṣṭādhyāyī 6.1.87; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.87-05` | `mahā` + `ṛṣiḥ` | `maharṣiḥ` | `6.1.87` (`guna`) | `main` | `False` | Aṣṭādhyāyī 6.1.87; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.87-06` | `nara` + `uttamaḥ` | `narottamaḥ` | `6.1.87` (`guna`) | `main` | `False` | Aṣṭādhyāyī 6.1.87; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.87-07` | `gaṇa` + `īśvaraḥ` | `gaṇeśvaraḥ` | `6.1.87` (`guna`) | `main` | `False` | Aṣṭādhyāyī 6.1.87; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.77-02` | `madhu` + `ari` | `madhvari` | `6.1.77` (`iko_yan_aci`) | `main` | `False` | Aṣṭādhyāyī 6.1.77; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.77-03` | `iti` + `āha` | `ityāha` | `6.1.77` (`iko_yan_aci`) | `main` | `False` | Aṣṭādhyāyī 6.1.77; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-8.4.40-02` | `tat` + `tvam` | `tattvam` | `8.4.40` (`ścutva`) | `tripadi` | `False` | Aṣṭādhyāyī 8.4.40; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-8.4.40-03` | `sat` + `ca` | `sacca` | `8.4.40` (`ścutva`) | `tripadi` | `False` | Aṣṭādhyāyī 8.4.40; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-8.2.39-02` | `sat` + `iti` | `saditi` | `8.2.39` (`jastva`) | `tripadi` | `False` | Aṣṭādhyāyī 8.2.39; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-8.2.39-03` | `tat` + `api` | `tadapi` | `8.2.39` (`jastva`) | `tripadi` | `False` | Aṣṭādhyāyī 8.2.39; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-8.2.66-01` | `rāmaḥ` + `gacchati` | `rāmo gacchati` | `8.2.66` (`visarga_o`) | `tripadi` | `False` | Aṣṭādhyāyī 8.2.66; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-8.2.66-02` | `naraḥ` + `vadati` | `naro vadati` | `8.2.66` (`visarga_o`) | `tripadi` | `False` | Aṣṭādhyāyī 8.2.66; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-8.2.66-03` | `rāmaḥ` + `labhate` | `rāmo labhate` | `8.2.66` (`visarga_o`) | `tripadi` | `False` | Aṣṭādhyāyī 8.2.66; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.109-01` | `naraḥ` + `api` | `naro 'pi` | `6.1.109` (`visarga_o_with_avagraha`) | `main` | `False` | Aṣṭādhyāyī 6.1.109; test_sandhi_roundtrip.COMBINE_CASES |
+| `GC-6.1.109-02` | `rāmaḥ` + `api` | `rāmo 'pi` | `6.1.109` (`visarga_o_with_avagraha`) | `main` | `False` | Aṣṭādhyāyī 6.1.109; test_sandhi_roundtrip.COMBINE_CASES |
 
 ## 4. Reviewer Checklist
 
 1. Confirm whether `8.2.1` (*pūrvatrāsiddham* Tripādī gate), `6.1.86` (*ṣatvatukor asiddhaḥ*), and `6.4.22` (*asiddhavad atrābhāt*) are modeled as distinct visibility/opacity mechanisms rather than a single global phase toggle.
 2. Review `RuleConflictResolver` precedence (*apavāda* > *utsarga*, *nitya* > *anitya*, *antaraṅga* > *bahiraṅga*, `1.4.2` tie-breaking) and `blocked` vs. `superseded` rejection semantics against S. D. Joshi & J. A. F. Roodbergen, Paul Kiparsky, and Rishi Rajpopat.
-3. Confirm the `visibility_context` assignment per corpus entry (§3) is correct — in particular that `GC-8.4.40-01` and `GC-8.2.39-01` are Tripādī-gated and the rest are `main`.
+3. Confirm `visibility_context` assignments per corpus entry (§3) are correct — in particular that `GC-8.4.40-01` and `GC-8.2.39-01` are Tripādī-gated and the rest are `main`.
 4. Record review findings and sign-off in `docs/TRIPADI_REVIEW_YYYY-MM.md` before `tripadi-v1.0` is considered.
