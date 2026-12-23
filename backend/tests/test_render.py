@@ -150,3 +150,19 @@ def test_pada_rest_spectral_silence():
     rest_rms = rms(rest_window)
     assert tone_rms > 0.01, f"tone too quiet: {tone_rms}"
     assert rest_rms < tone_rms * 0.1, f"rest {rest_rms:.6f} vs tone {tone_rms:.6f}"
+
+
+def test_render_samaveda_rejected():
+    payload = {
+        "text": RV_1_1_1_A,
+        "recension": "samaveda",
+        "bpm": 60,
+        "sa_hz": 240,
+        "drone_on": True,
+        "sample_rate": 22050,
+    }
+    r = client.post("/api/v3/vedic/render", json=payload)
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["candidates"] == []
+    assert data["rejected"][0]["reason_code"] == "SAMAVEDA_ROUTE"

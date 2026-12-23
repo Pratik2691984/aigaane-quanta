@@ -281,7 +281,7 @@ Full Vedic svara synthesis is deferred to a separate session.
             <option value="madhyandina">Mādhyandina</option>
           </select>
         </label>
-        <button type="button" class="export-btn" id="render-wav-btn">↓ Download Musical WAV (rāga + tāla)</button>
+        <button type="button" class="export-btn" id="render-wav-btn">↓ Download Vedic Svara WAV (backend)</button>
       <div style="margin-top:0.45rem;font-size:0.8rem;color:var(--text-muted);">Preview modes: <strong>Browser TTS</strong> (speechSynthesis preview only) &amp; <strong>Spoken Sanskrit Preview (NN)</strong> below (opt-in modern pronunciation, NOT Vedic svara recitation).</div>
         <button type="button" class="export-btn" id="speak-vocal-btn">🔊 Vocal Preview (TTS)</button>
         <button type="button" class="export-btn" id="stop-vocal-btn">⏹ Stop Vocal</button>
@@ -1063,7 +1063,7 @@ Full Vedic svara synthesis is deferred to a separate session.
 
       const hasVedicSvaraMarks = HAS_SVARA_MARKS.test(rawText.normalize("NFC"));
       if (!hasVedicSvaraMarks) {
-        const msg = "Musical WAV requires Vedic svara-marked text as input (guardrail: prevents unmarked text from being treated as Vedic). No svara marks found — use Vocal Preview (TTS) or Spoken Sanskrit Preview (NN) for unmarked text.";
+        const msg = "Vedic svara WAV requires svara-marked text (guardrail: fails closed on missing svara marks). No svara marks found — use Vocal Preview (TTS) or Spoken Sanskrit Preview (NN) for unmarked text.";
         if (metaEl) metaEl.textContent = msg;
         if (statusEl) statusEl.textContent = msg;
         return;
