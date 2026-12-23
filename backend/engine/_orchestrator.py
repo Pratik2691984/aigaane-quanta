@@ -21,16 +21,20 @@ ENGINE_VERSION = "tripadi-v0.91-dev"
 
 # Test-covered pairs only (NOT expert-verified).
 # Per docs/TRIPADI_ACCEPTANCE.md, "Verified" requires independent scholarly review.
-_GOLDEN_SANDHI_PAIRS: set[tuple[str, str, str]] = {
-    ("deva", "indrah", "6.1.87"),
-    ("deva", "indraḥ", "6.1.87"),
-    ("hima", "ālayaḥ", "6.1.101"),
-    ("vidyā", "ālaya", "6.1.101"),
-    ("eka", "ekam", "6.1.88"),
-    ("iti", "api", "6.1.77"),
-    ("tat", "ca", "8.4.40"),
-    ("tat", "iti", "8.2.39"),
-}
+try:
+    from _golden_corpus import golden_sandhi_pairs as _load_golden_sandhi_pairs
+    _GOLDEN_SANDHI_PAIRS: set[tuple[str, str, str]] = _load_golden_sandhi_pairs()
+except Exception:
+    _GOLDEN_SANDHI_PAIRS = {
+        ("deva", "indrah", "6.1.87"),
+        ("deva", "indraḥ", "6.1.87"),
+        ("hima", "ālayaḥ", "6.1.101"),
+        ("vidyā", "ālaya", "6.1.101"),
+        ("eka", "ekam", "6.1.88"),
+        ("iti", "api", "6.1.77"),
+        ("tat", "ca", "8.4.40"),
+        ("tat", "iti", "8.2.39"),
+    }
 
 
 def _resolve_git_commit() -> str:
