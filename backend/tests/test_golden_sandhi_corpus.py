@@ -33,24 +33,10 @@ def test_orchestrator_uses_frozen_golden_corpus_label():
     assert res.status == "Golden case"
 
 
-def _is_tripadi_sutra_id(sutra_id: str) -> bool:
-    parts = sutra_id.strip().split(".")
-    if len(parts) != 3 or not all(part.isdigit() for part in parts):
-        return False
-    adhyaya, pada, sutra = int(parts[0]), int(parts[1]), int(parts[2])
-    if adhyaya != 8 or pada < 2 or pada > 4:
-        return False
-    if pada == 2 and sutra < 1:
-        return False
-    if pada == 4 and sutra > 68:
-        return False
-    return True
-
-
 def test_every_golden_corpus_entry_derives_with_golden_label():
     orch = DerivationOrchestrator()
     for entry in GOLDEN_SANDHI_CORPUS:
-        ctx = "tripadi" if _is_tripadi_sutra_id(entry.sutra) else "main"
+        ctx = entry.visibility_context
         res = orch.derive(
             DerivationRequest(
                 left=entry.left,

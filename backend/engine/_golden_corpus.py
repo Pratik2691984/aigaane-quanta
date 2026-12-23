@@ -15,6 +15,7 @@ class GoldenSandhiEntry:
     sutra: str
     source_ref: str
     expert_reviewed: bool = False
+    visibility_context: str = "main"  # "tripadi" for 8.2.1-8.4.68
 
 
 # Curated test-covered entries from sandhi derive/roundtrip suites.
@@ -76,7 +77,7 @@ GOLDEN_SANDHI_CORPUS: tuple[GoldenSandhiEntry, ...] = (
         source_ref="Aṣṭādhyāyī 6.1.77 (iko yaṇ aci); test_sandhi_roundtrip.COMBINE_CASES",
     ),
     GoldenSandhiEntry(
-        entry_id="GC-8.4.40-01",
+        entry_id="GC-8.4.40-01", visibility_context="tripadi",
         left="tat",
         right="ca",
         expected_surface="tacca",
@@ -85,7 +86,7 @@ GOLDEN_SANDHI_CORPUS: tuple[GoldenSandhiEntry, ...] = (
         source_ref="Aṣṭādhyāyī 8.4.40 (stoḥ ścunā ścuḥ); test_sandhi_roundtrip.COMBINE_CASES",
     ),
     GoldenSandhiEntry(
-        entry_id="GC-8.2.39-01",
+        entry_id="GC-8.2.39-01", visibility_context="tripadi",
         left="tat",
         right="iti",
         expected_surface="taditi",
