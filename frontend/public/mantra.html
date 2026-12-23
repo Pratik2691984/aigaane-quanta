@@ -1,3 +1,16 @@
+<!--
+Mantra Studio — Vedic oral recitation, japa, svara, pāṭha.
+
+GUARDRAIL: This page must be isolated from musical 22-śruti / rāga /
+tāla / MIDI synthesis and spoken preview. Vedic svara is 3-pitch
+(udātta / anudātta / svarita) and fails closed on missing svara marks
+or unverified/Sāmaveda recensions. Do NOT rely on RAGAS or TALAS scales
+as Vedic svara recitation.
+
+Current state (2026-12): legacy rāga/tāla synthesis is present and
+labeled as "Musical Setting (rāga + tāla) — NOT Vedic svara recitation".
+Full Vedic svara synthesis is deferred to a separate session.
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -257,8 +270,9 @@
         <button id="play-btn" class="primary">▶ Begin Japa</button>
         <button id="stop-btn" class="stop" style="display:none;">■ Stop</button>
       </div>
-      <div style="margin-top:0.85rem;font-size:0.82rem;color:var(--accent);font-weight:600;">Tier 1 · Vedic Svara &amp; Recension Export (Accent-Bearing Vedic Text)</div>
-      <div class="recension-row">
+      <div style="margin-top:0.85rem;font-size:0.82rem;color:var(--accent);font-weight:600;">Musical Setting (rāga + tāla) — NOT Vedic svara recitation</div>
+      <div id="vedic-svara-guardrail-banner" style="margin-top:0.6rem;padding:0.55rem 0.75rem;border-radius:6px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.35);font-size:0.8rem;color:#fde68a;">Note: This page currently renders musical setting (rāga + tāla), NOT Vedic svara recitation (udātta / anudātta / svarita). Vedic svara synthesis is not yet implemented and fails closed when svara marks are missing.</div>
+<div class="recension-row">
         <label>Recension
           <select id="vedic-recension">
             <option value="rgveda_sakala">Ṛgveda Śākala</option>
@@ -267,7 +281,7 @@
             <option value="madhyandina">Mādhyandina</option>
           </select>
         </label>
-        <button type="button" class="export-btn" id="render-wav-btn">↓ Download Vedic .wav</button>
+        <button type="button" class="export-btn" id="render-wav-btn">↓ Download Musical WAV (rāga + tāla)</button>
       <div style="margin-top:0.45rem;font-size:0.8rem;color:var(--text-muted);">Preview modes: <strong>Browser TTS</strong> (speechSynthesis preview only) &amp; <strong>Spoken Sanskrit Preview (NN)</strong> below (opt-in modern pronunciation, NOT Vedic svara recitation).</div>
         <button type="button" class="export-btn" id="speak-vocal-btn">🔊 Vocal Preview (TTS)</button>
         <button type="button" class="export-btn" id="stop-vocal-btn">⏹ Stop Vocal</button>
@@ -1274,6 +1288,13 @@
     if (stopPreviewBtn) {
       stopPreviewBtn.addEventListener("click", stopSpokenPreview);
     }
-  </script>
+  
+  function hasVedicSvaraMarks(text) {
+    if (!text) return false;
+    const norm = String(text).normalize("NFC");
+    return /[\u0951\u0952\u1cda-\u1cff]/.test(norm);
+  }
+
+</script>
 </body>
 </html>
