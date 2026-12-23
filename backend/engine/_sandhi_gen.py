@@ -295,6 +295,7 @@ _SANDHI_DAG_CHAINS = {
 
 _SUTRA_PRIORITY = {
     "6.1.77": 10,   # iko yaṇ aci
+    "6.1.78": 9.5,  # eco 'yavāyāvaḥ
     "6.1.87": 9,    # ād guṇaḥ
     "6.1.88": 8,    # vṛddhir eci
     "6.1.101": 7,   # akaḥ savarṇe dīrghaḥ
@@ -329,6 +330,31 @@ def _try_yana(left: str, right: str) -> List[CombineCandidate]:
 
     surface_spaced = left[:-1] + replacement + " " + right
     cands.append((surface_spaced, "iko_yan_aci", "6.1.77", 0.90))
+    return cands
+
+
+def _try_eco_yavayavah(left: str, right: str) -> List[CombineCandidate]:
+    """
+    6.1.78 eco 'yavāyāvaḥ — e/o/ai/au → ay/av/āy/āv before a vowel.
+    Handles two-character ai/au endings (2-char suffix) and single-char e/o (1-char suffix).
+    """
+    cands: List[CombineCandidate] = []
+    if not left or not right or right[0] not in _VOWELS:
+        return cands
+
+    if left.endswith("ai"):
+        base, repl = left[:-2], "āy"
+    elif left.endswith("au"):
+        base, repl = left[:-2], "āv"
+    elif left[-1] == "e":
+        base, repl = left[:-1], "ay"
+    elif left[-1] == "o":
+        base, repl = left[:-1], "av"
+    else:
+        return cands
+
+    cands.append((base + repl + right, "eco_yavayavah", "6.1.78", 0.93))
+    cands.append((base + repl + " " + right, "eco_yavayavah", "6.1.78", 0.90))
     return cands
 
 
@@ -511,6 +537,7 @@ def combine_sandhi(left: str, right: str, state: Optional[DerivationState] = Non
     cands.extend(_try_guna(lft, rgt))
     cands.extend(_try_vrddhi(lft, rgt))
     cands.extend(_try_yana(lft, rgt))
+    cands.extend(_try_eco_yavayavah(lft, rgt))
     cands.extend(_try_visarga_o(lft, rgt))
     cands.extend(_try_visarga_purvarupa(lft, rgt))
     cands.extend(_try_jastva(lft, rgt))
@@ -582,6 +609,24 @@ def _step_yana(lft: str, rgt: str) -> Optional[tuple[str, str, str, float, tuple
     return (lft[:-1] + repl + rgt, "iko_yan_aci", "6.1.77", 0.93, span)
 
 
+def _step_eco_yavayavah(lft: str, rgt: str) -> Optional[tuple[str, str, str, float, tuple[int, int]]]:
+    if not lft or not rgt or rgt[0] not in _VOWELS:
+        return None
+    if lft.endswith("ai"):
+        span = (len(lft) - 2, len(lft))
+        return (lft[:-2] + "āy" + rgt, "eco_yavayavah", "6.1.78", 0.93, span)
+    if lft.endswith("au"):
+        span = (len(lft) - 2, len(lft))
+        return (lft[:-2] + "āv" + rgt, "eco_yavayavah", "6.1.78", 0.93, span)
+    if lft[-1] == "e":
+        span = (len(lft) - 1, len(lft))
+        return (lft[:-1] + "ay" + rgt, "eco_yavayavah", "6.1.78", 0.93, span)
+    if lft[-1] == "o":
+        span = (len(lft) - 1, len(lft))
+        return (lft[:-1] + "av" + rgt, "eco_yavayavah", "6.1.78", 0.93, span)
+    return None
+
+
 def _step_visarga_purvarupa(lft: str, rgt: str) -> Optional[tuple[str, str, str, float, tuple[int, int]]]:
     if not lft.endswith("aḥ") or not rgt.startswith("a"):
         return None
@@ -650,6 +695,7 @@ _SEQUENTIAL_SANDHI_STEPS = (
     _step_guna,
     _step_vrddhi,
     _step_yana,
+    _step_eco_yavayavah,
     _step_visarga_purvarupa,
     _step_visarga_o,
     _step_jastva,
