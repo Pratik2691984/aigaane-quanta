@@ -76,4 +76,6 @@
 1. Confirm whether `8.2.1` (*pūrvatrāsiddham* Tripādī gate), `6.1.86` (*ṣatvatukor asiddhaḥ*), and `6.4.22` (*asiddhavad atrābhāt*) are modeled as distinct visibility/opacity mechanisms rather than a single global phase toggle.
 2. Review `RuleConflictResolver` precedence (*apavāda* > *utsarga*, *nitya* > *anitya*, *antaraṅga* > *bahiraṅga*, `1.4.2` tie-breaking) and `blocked` vs. `superseded` rejection semantics against S. D. Joshi & J. A. F. Roodbergen, Paul Kiparsky, and Rishi Rajpopat.
 3. Confirm `visibility_context` assignments per corpus entry (§3) are correct — in particular that `GC-8.4.40-01` and `GC-8.2.39-01` are Tripādī-gated and the rest are `main`.
-4. Record review findings and sign-off in `docs/TRIPADI_REVIEW_YYYY-MM.md` before `tripadi-v1.0` is considered.
+4. **Open conflict-resolution question (please arbitrate):** `bhānu + udayaḥ` has two competing rules — `6.1.101` (*akaḥ savarṇe dīrghaḥ*, u+u → ū) and `6.1.77` (*iko yaṇ aci*, u → v before vowel). `RuleConflictResolver` currently chooses `6.1.101` → `bhānūdayaḥ`; the roundtrip test suite expected `6.1.77` → `bhānvudayaḥ`. Which is the correct Pāṇinian resolution for this pair, and does the choice depend on whether the second vowel is a suffix vs. a stem-initial vowel? (This is the one entry not included in §3 pending your guidance.)
+
+5. Record review findings and sign-off in `docs/TRIPADI_REVIEW_YYYY-MM.md` before `tripadi-v1.0` is considered.

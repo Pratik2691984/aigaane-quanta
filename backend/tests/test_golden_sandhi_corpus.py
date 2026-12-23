@@ -1,3 +1,4 @@
+import pytest
 import sys
 from pathlib import Path
 
@@ -33,20 +34,24 @@ def test_orchestrator_uses_frozen_golden_corpus_label():
     assert res.status == "Golden case"
 
 
-def test_every_golden_corpus_entry_derives_with_golden_label():
+@pytest.mark.parametrize(
+    "entry",
+    GOLDEN_SANDHI_CORPUS,
+    ids=lambda e: e.entry_id,
+)
+def test_golden_corpus_entry_derives(entry):
     orch = DerivationOrchestrator()
-    for entry in GOLDEN_SANDHI_CORPUS:
-        ctx = entry.visibility_context
-        res = orch.derive(
-            DerivationRequest(
-                left=entry.left,
-                right=entry.right,
-                visibility_context=ctx,
-            )
+    ctx = entry.visibility_context
+    res = orch.derive(
+        DerivationRequest(
+            left=entry.left,
+            right=entry.right,
+            visibility_context=ctx,
         )
-        assert res.status == "Golden case", f"Expected Golden case for {entry.entry_id} ({ctx}), got {res.status}"
-        assert res.derived is not None, f"Expected derived result for {entry.entry_id}"
-        surface = res.derived[0] if isinstance(res.derived, (tuple, list)) else getattr(res.derived, "surface", None)
-        assert surface == entry.expected_surface, (
-            f"{entry.entry_id}: expected {entry.expected_surface!r}, got {surface!r}"
-        )
+    )
+    assert res.status == "Golden case", f"Expected Golden case for {entry.entry_id} ({ctx}), got {res.status}"
+    assert res.derived is not None, f"Expected derived result for {entry.entry_id}"
+    surface = res.derived[0] if isinstance(res.derived, (tuple, list)) else getattr(res.derived, "surface", None)
+    assert surface == entry.expected_surface, (
+        f"{entry.entry_id}: expected {entry.expected_surface!r}, got {surface!r}"
+    )
