@@ -1063,7 +1063,7 @@ Full Vedic svara synthesis is deferred to a separate session.
 
       const hasVedicSvaraMarks = HAS_SVARA_MARKS.test(rawText.normalize("NFC"));
       if (!hasVedicSvaraMarks) {
-        const msg = "No Vedic svara marks (udātta/anudātta/svarita) detected; skipping Vedic svara .wav render. Use Vocal Preview (TTS) or Spoken Sanskrit Preview (NN) for unmarked text.";
+        const msg = "Musical WAV requires Vedic svara-marked text as input (guardrail: prevents unmarked text from being treated as Vedic). No svara marks found — use Vocal Preview (TTS) or Spoken Sanskrit Preview (NN) for unmarked text.";
         if (metaEl) metaEl.textContent = msg;
         if (statusEl) statusEl.textContent = msg;
         return;
@@ -1289,12 +1289,6 @@ Full Vedic svara synthesis is deferred to a separate session.
       stopPreviewBtn.addEventListener("click", stopSpokenPreview);
     }
   
-  function hasVedicSvaraMarks(text) {
-    if (!text) return false;
-    const norm = String(text).normalize("NFC");
-    return /[\u0951\u0952\u1cda-\u1cff]/.test(norm);
-  }
-
 </script>
 </body>
 </html>
