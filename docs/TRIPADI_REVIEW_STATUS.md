@@ -3,6 +3,7 @@
 ## Sent
 - 2026-12-23: Sanskrit list (`sanskrit@clemson.edu`) — subject "Request for review: Pāṇinian Tripādī sandhi derivation engine (pre-v1.0 gate)", packet pinned to commit `5e84dc3` — **awaiting response**
 - Pending outreach: `indic-transliteration` (optional, for IAST/canonical-normalization angle)
+- 2026-12-23: Dr. Rishi Rajpopat (targeted single-question outreach on `bhānu + udayaḥ`, 6.1.101 vs. 6.1.77) — **awaiting response**
 - Pending outreach: individual Pāṇinian / Aṣṭādhyāyī scholar(s) (optional, targeted one-question outreach)
 
 ## Received
