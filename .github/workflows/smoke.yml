@@ -31,3 +31,27 @@ jobs:
           COUNT=$(echo "$ITIHASA" | python3 -c 'import json,sys;print(json.load(sys.stdin)["count"])')
           test "$COUNT" -gt 0
           echo "✅ All 4 endpoints live and verified"
+
+      - name: Smoke-test /api/v3/sandhi/derive
+        run: |
+          set -euo pipefail
+          API_BASE="https://aigaane-api-868318261534.asia-south1.run.app"
+
+          R1=$(curl -sf -X POST "$API_BASE/api/v3/sandhi/derive" \
+            -H "Content-Type: application/json" \
+            -d '{"left":"deva","right":"indraḥ","visibility_context":"main"}')
+          echo "$R1" | jq -e '.status == "Golden case"' >/dev/null
+          echo "$R1" | jq -e '.engine_version == "tripadi-v0.91-dev"' >/dev/null
+          echo "$R1" | jq -e '.git_commit != "unknown" and (.git_commit | length) > 0' >/dev/null
+
+          R2=$(curl -sf -X POST "$API_BASE/api/v3/sandhi/derive" \
+            -H "Content-Type: application/json" \
+            -d '{"left":"tat","right":"ca","visibility_context":"main"}')
+          echo "$R2" | jq -e '.status | startswith("Phase-blocked")' >/dev/null
+
+          R3=$(curl -sf -X POST "$API_BASE/api/v3/sandhi/derive" \
+            -H "Content-Type: application/json" \
+            -d '{"left":"tat","right":"ca","visibility_context":"tripadi"}')
+          echo "$R3" | jq -e '.status == "Golden case"' >/dev/null
+
+          echo "Verified /api/v3/sandhi/derive status labels and provenance"
