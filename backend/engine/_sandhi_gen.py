@@ -30,7 +30,7 @@ _KNOWN_STEMS = {
     "īśvara", "īśvaraḥ", "sā", "te", "pitṛ", "ājñā", "sat",
     "jana", "janaḥ", "rāmāya", "gaṇa",
     "nadī", "vadhu", "vadhū", "uttama", "uttamaḥ",
-    "vidyā", "vidya", "iva", "raja", "rajā"
+    "vidyā", "vidya", "iva", "raja", "rajā", "ni", "nama"
 }
 
 def _is_valid_stem(pada: str) -> bool:
@@ -269,7 +269,7 @@ def _invert_visarga_satva(surface: str) -> List[Candidate]:
         if surface[i] in ("s", "ś", "ṣ"):
             p1 = surface[:i] + "ḥ"
             p2 = surface[i + 1 :]
-            if len(p1) >= 2 and len(p2) >= 2 and _is_valid_stem(p1):
+            if len(p1) >= 2 and len(p2) >= 2 and not surface[i - 1].isspace() and not p2[0].isspace():
                 cov = _lexical_coverage([p1, p2])
                 score = 0.77 + 0.17 * cov
                 cands.append(([p1, p2], "visarga_satva", "8.3.34", round(score, 4)))
