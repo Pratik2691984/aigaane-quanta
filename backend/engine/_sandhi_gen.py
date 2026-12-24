@@ -168,6 +168,11 @@ def _invert_scutva(surface: str) -> List[Candidate]:
         p1 = parts[0] + "t"
         p2 = "ca" + parts[1]
         cands.append(([p1, p2], "ścutva", "8.4.40", 0.95))
+    if "jj" in surface:
+        idx = surface.find("jj")
+        p1, p2 = surface[:idx] + "t", "j" + surface[idx + 2 :]
+        if _is_valid_stem(p1) and _is_valid_stem(p2):
+            cands.append(([p1, p2], "jastva", "8.2.39", 0.95))
     if "jja" in surface:
         parts = surface.split("jja", 1)
         p1 = parts[0] + "t"
@@ -221,6 +226,56 @@ def _invert_jastva(surface: str) -> List[Candidate]:
     return cands
 
 
+# Marker: general svara/vyanjana/visarga inversion helpers
+def _invert_vrddhi_and_ayadi(surface: str) -> List[Candidate]:
+    cands: List[Candidate] = []
+    n = len(surface)
+    vowels = set("aāiīuūṛṝḷeaiou")
+    for i in range(1, n):
+        left_base = surface[:i]
+        # Vṛddhi (6.1.88): ai -> a/ā + e/ai, au -> a/ā + o/au
+        if surface[i : i + 2] == "ai" and i + 2 < n:
+            right_rest = surface[i + 2 :]
+            for l_end in ("a", "ā"):
+                for r_pre in ("e", "ai"):
+                    p1, p2 = left_base + l_end, r_pre + right_rest
+                    cov = _lexical_coverage([p1, p2])
+                    score = 0.78 + 0.16 * cov
+                    cands.append(([p1, p2], "vrddhi", "6.1.88", round(score, 4)))
+        elif surface[i : i + 2] == "au" and i + 2 < n:
+            right_rest = surface[i + 2 :]
+            for l_end in ("a", "ā"):
+                for r_pre in ("o", "au"):
+                    p1, p2 = left_base + l_end, r_pre + right_rest
+                    cov = _lexical_coverage([p1, p2])
+                    score = 0.78 + 0.16 * cov
+                    cands.append(([p1, p2], "vrddhi", "6.1.88", round(score, 4)))
+
+        # Ayādi (6.1.78): ay/āy/av/āv + vowel -> e/ai/o/au + vowel
+        for pat, r_stem in (("āy", "ai"), ("āv", "au"), ("ay", "e"), ("av", "o")):
+            end_idx = i + len(pat)
+            if surface[i:end_idx] == pat and end_idx < n and surface[end_idx] in vowels:
+                p1, p2 = left_base + r_stem, surface[end_idx:]
+                cov = _lexical_coverage([p1, p2])
+                score = 0.78 + 0.16 * cov
+                cands.append(([p1, p2], "eco_yavayavah", "6.1.78", round(score, 4)))
+    return cands
+
+
+def _invert_visarga_satva(surface: str) -> List[Candidate]:
+    cands: List[Candidate] = []
+    n = len(surface)
+    for i in range(1, n - 1):
+        if surface[i] in ("s", "ś", "ṣ"):
+            p1 = surface[:i] + "ḥ"
+            p2 = surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2 and _is_valid_stem(p1):
+                cov = _lexical_coverage([p1, p2])
+                score = 0.77 + 0.17 * cov
+                cands.append(([p1, p2], "visarga_satva", "8.3.34", round(score, 4)))
+    return cands
+
+
 def invert_sandhi(surface: str, state: Optional[DerivationState] = None) -> Tuple[List[Candidate], Optional[str]]:
     raw = surface.strip()
     if len(raw) < 2:
@@ -234,6 +289,8 @@ def invert_sandhi(surface: str, state: Optional[DerivationState] = None) -> Tupl
     raw_candidates.extend(_invert_jastva(raw))
     raw_candidates.extend(_invert_visarga_o(raw))
     raw_candidates.extend(_invert_purvarupa(raw))
+    raw_candidates.extend(_invert_vrddhi_and_ayadi(raw))
+    raw_candidates.extend(_invert_visarga_satva(raw))
 
     if not raw_candidates:
         return ([], "no_rule_matches")
