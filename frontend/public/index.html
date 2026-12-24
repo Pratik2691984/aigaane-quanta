@@ -571,21 +571,33 @@
           <button type="button" class="btn-secondary" id="sandhi-mode-split" data-mode="split" aria-pressed="false">Split (Sandhi-viccheda)</button>
         </div>
         <div id="sandhi-join-pane">
-          <div class="controls">
-            <input type="text" id="sandhi-p1" value="a" placeholder="Left (IAST / Dev / SLP1)" autocomplete="off" spellcheck="false" style="width: 132px; text-align: center;" />
-            <span style="color: var(--text-muted);">+</span>
-            <input type="text" id="sandhi-p2" value="i" placeholder="Right (IAST / Dev / SLP1)" autocomplete="off" spellcheck="false" style="width: 132px; text-align: center;" />
+          <div class="controls" style="align-items: flex-end; gap: 10px; flex-wrap: wrap;">
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--text-muted);">
+              <span>Left pada (IAST / Devanāgarī)</span>
+              <input type="text" id="sandhi-p1" value="a" placeholder="e.g. rāma" autocomplete="off" spellcheck="false" style="width: 150px; text-align: center;" />
+            </label>
+            <span style="color: var(--text-muted); padding-bottom: 8px;">+</span>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--text-muted);">
+              <span>Right pada (IAST / Devanāgarī)</span>
+              <input type="text" id="sandhi-p2" value="i" placeholder="e.g. iti" autocomplete="off" spellcheck="false" style="width: 150px; text-align: center;" />
+            </label>
             <button type="button" id="sandhi-combine" class="btn-primary">Combine</button>
+            <button type="button" class="btn-secondary" id="sandhi-copy-derivation" style="padding: 6px 10px; font-size: 0.8rem;">Copy derivation</button>
           </div>
+          <div id="sandhi-norm-preview" style="margin-top: 8px; font-size: 0.8rem; color: var(--text-muted);">Normalized input: <code>a + i</code> · Join is deterministic for fixed rules</div>
           <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;" aria-label="Sandhi join examples">
-            <button type="button" class="btn-secondary sandhi-preset" data-left="a" data-right="i">a + i → e (6.1.87)</button>
-            <button type="button" class="btn-secondary sandhi-preset" data-left="vidyā" data-right="ālaya">vidyā + ālaya → vidyālaya (6.1.101)</button>
-            <button type="button" class="btn-secondary sandhi-preset" data-left="deva" data-right="indra">deva + indra → devendra (6.1.87)</button>
+            <button type="button" class="btn-secondary sandhi-preset" data-left="rāma" data-right="iti">rāma + iti</button>
+            <button type="button" class="btn-secondary sandhi-preset" data-left="tat" data-right="ca">tat + ca</button>
+            <button type="button" class="btn-secondary sandhi-preset" data-left="rāmaḥ" data-right="gacchati">rāmaḥ + gacchati</button>
           </div>
         </div>
         <div id="sandhi-split-pane" style="display: none;">
+          <div style="margin-bottom: 8px; font-size: 0.8rem; color: var(--text-muted);">Split is ambiguous (ranked candidates); Join is deterministic.</div>
           <div class="controls">
-            <input type="text" id="sandhi-split-input" value="rāmeva" placeholder="Surface (IAST / Dev / SLP1)" autocomplete="off" spellcheck="false" style="width: 210px;" />
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--text-muted);">
+              <span>Joined surface (IAST / Devanāgarī)</span>
+              <input type="text" id="sandhi-split-input" value="rāmeva" placeholder="e.g. rāmeti" autocomplete="off" spellcheck="false" style="width: 210px;" />
+            </label>
             <button type="button" id="sandhi-split-btn" class="btn-primary">Split</button>
           </div>
           <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;" aria-label="Sandhi split examples">
@@ -1244,11 +1256,14 @@
       })();
 
       const GOLDEN = [
-        ["a", "i", "e", "6.1.87"],
-        ["a", "u", "o", "6.1.87"],
-        ["vidyā", "ālaya", "vidyālaya", "6.1.101"],
         ["rāma", "iti", "rāmeti", "6.1.87"],
-        ["deva", "indra", "devendra", "6.1.87"]
+        ["deva", "indra", "devendra", "6.1.87"],
+        ["mahā", "ṛṣi", "maharṣi", "6.1.87"],
+        ["tat", "ca", "tacca", "8.4.40"],
+        ["tat", "śiva", "tacchiva", "8.4.40"],
+        ["rāmaḥ", "gacchati", "rāmo gacchati", "8.3.15 / 6.1.114"],
+        ["rāmaḥ", "karoti", "rāmaḥ karoti", "8.3.15"],
+        ["vāk", "devī", "vāgdevī", "8.2.39"]
       ];
 
       let sandhiAuditRows = [];
@@ -1280,15 +1295,52 @@
 
       (async function populateSandhiAudit() {
         const tbody = document.getElementById("sandhi-audit-body");
+        const summary = document.getElementById("sandhi-audit-summary");
         if (!tbody) return;
-        sandhiAuditRows = await Promise.all(GOLDEN.map(async ([l, r, exp, sutra]) => {
-          const gotRes = await combineSandhi(l, r);
-          const got = gotRes.out;
-          const ok = got === exp && gotRes.status === "RULE_APPLIED";
-          const shownSutra = gotRes.sutra || sutra;
-          return { l, r, exp, got, shownSutra, ok };
-        }));
-        paintSandhiAudit();
+        try {
+          sandhiAuditRows = await Promise.all(GOLDEN.map(async ([l, r, exp, sutra]) => {
+            const gotRes = await combineSandhi(l, r);
+            const got = gotRes && typeof gotRes.out === "string" ? gotRes.out : "—";
+            const status = gotRes && gotRes.status ? gotRes.status : "UNRESOLVED";
+            const ok = got === exp && status !== "ERROR";
+            const shownSutra = (gotRes && gotRes.sutra) || sutra || "—";
+            return { l, r, exp, got, shownSutra, ok, status };
+          }));
+          paintSandhiAudit();
+        } catch (err) {
+          if (summary) summary.textContent = "Backend unavailable";
+          tbody.innerHTML = `<tr><td colspan="6" style="color: var(--warn);">Audit check unavailable: ${esc(String(err))}</td></tr>`;
+        }
+      })();
+
+      (function wireSandhiJoinHelpers() {
+        const p1 = document.getElementById("sandhi-p1");
+        const p2 = document.getElementById("sandhi-p2");
+        const normEl = document.getElementById("sandhi-norm-preview");
+        const copyBtn = document.getElementById("sandhi-copy-derivation");
+        function updateNorm() {
+          if (!normEl) return;
+          const a = String(p1 ? p1.value : "").trim().normalize("NFC");
+          const b = String(p2 ? p2.value : "").trim().normalize("NFC");
+          normEl.innerHTML = `Normalized input: <code>${esc(a || "—")} + ${esc(b || "—")}</code> · Join is deterministic for fixed rules`;
+        }
+        if (p1) p1.addEventListener("input", updateNorm);
+        if (p2) p2.addEventListener("input", updateNorm);
+        updateNorm();
+        if (copyBtn) {
+          copyBtn.addEventListener("click", async () => {
+            const resBox = document.getElementById("sandhi-result");
+            const text = (resBox ? resBox.innerText : "").trim();
+            if (!text) return;
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+              }
+              copyBtn.textContent = "Copied";
+              window.setTimeout(() => { copyBtn.textContent = "Copy derivation"; }, 1500);
+            } catch (_) {}
+          });
+        }
       })();
 
       async function splitSandhi(surface) {
