@@ -231,6 +231,11 @@ def _invert_vrddhi_and_ayadi(surface: str) -> List[Candidate]:
     cands: List[Candidate] = []
     n = len(surface)
     vowels = set("aāiīuūṛṝḷeaiou")
+
+    def _roundtrip_ok(p1: str, p2: str, sutra: str) -> bool:
+        fwd, _ = combine_sandhi(p1, p2)
+        return any(item[0] == surface and item[2] == sutra for item in fwd)
+
     for i in range(1, n):
         left_base = surface[:i]
         # Vṛddhi (6.1.88): ai -> a/ā + e/ai, au -> a/ā + o/au
@@ -239,42 +244,45 @@ def _invert_vrddhi_and_ayadi(surface: str) -> List[Candidate]:
             for l_end in ("a", "ā"):
                 for r_pre in ("e", "ai"):
                     p1, p2 = left_base + l_end, r_pre + right_rest
-                    cov = _lexical_coverage([p1, p2])
-                    score = 0.78 + 0.16 * cov
-                    cands.append(([p1, p2], "vrddhi", "6.1.88", round(score, 4)))
+                    if _roundtrip_ok(p1, p2, "6.1.88") and (_is_valid_stem(p1) or _is_valid_stem(p2)):
+                        cov = _lexical_coverage([p1, p2])
+                        score = 0.78 + 0.16 * cov
+                        cands.append(([p1, p2], "vrddhi", "6.1.88", round(score, 4)))
         elif surface[i : i + 2] == "au" and i + 2 < n:
             right_rest = surface[i + 2 :]
             for l_end in ("a", "ā"):
                 for r_pre in ("o", "au"):
                     p1, p2 = left_base + l_end, r_pre + right_rest
-                    cov = _lexical_coverage([p1, p2])
-                    score = 0.78 + 0.16 * cov
-                    cands.append(([p1, p2], "vrddhi", "6.1.88", round(score, 4)))
+                    if _roundtrip_ok(p1, p2, "6.1.88") and (_is_valid_stem(p1) or _is_valid_stem(p2)):
+                        cov = _lexical_coverage([p1, p2])
+                        score = 0.78 + 0.16 * cov
+                        cands.append(([p1, p2], "vrddhi", "6.1.88", round(score, 4)))
 
         # Ayādi (6.1.78): ay/āy/av/āv + vowel -> e/ai/o/au + vowel
         for pat, r_stem in (("āy", "ai"), ("āv", "au"), ("ay", "e"), ("av", "o")):
             end_idx = i + len(pat)
             if surface[i:end_idx] == pat and end_idx < n and surface[end_idx] in vowels:
                 p1, p2 = left_base + r_stem, surface[end_idx:]
-                cov = _lexical_coverage([p1, p2])
-                score = 0.78 + 0.16 * cov
-                cands.append(([p1, p2], "eco_yavayavah", "6.1.78", round(score, 4)))
+                if _roundtrip_ok(p1, p2, "6.1.78") and (_is_valid_stem(p1) or _is_valid_stem(p2)):
+                    cov = _lexical_coverage([p1, p2])
+                    score = 0.78 + 0.16 * cov
+                    cands.append(([p1, p2], "eco_yavayavah", "6.1.78", round(score, 4)))
     return cands
-
 
 def _invert_visarga_satva(surface: str) -> List[Candidate]:
     cands: List[Candidate] = []
     n = len(surface)
-    for i in range(1, n - 1):
-        if surface[i] in ("s", "ś", "ṣ"):
+    stops_after = set("tcṭ")
+    for i in range(1, n - 2):
+        ch, nxt = surface[i], surface[i + 1]
+        if ch in ("s", "ś", "ṣ") and nxt in stops_after:
             p1 = surface[:i] + "ḥ"
             p2 = surface[i + 1 :]
-            if len(p1) >= 2 and len(p2) >= 2 and not surface[i - 1].isspace() and not p2[0].isspace():
+            if len(p1) >= 2 and len(p2) >= 2 and (_is_valid_stem(p1) or _is_valid_stem(p2)):
                 cov = _lexical_coverage([p1, p2])
                 score = 0.77 + 0.17 * cov
                 cands.append(([p1, p2], "visarga_satva", "8.3.34", round(score, 4)))
     return cands
-
 
 def invert_sandhi(surface: str, state: Optional[DerivationState] = None) -> Tuple[List[Candidate], Optional[str]]:
     raw = surface.strip()
