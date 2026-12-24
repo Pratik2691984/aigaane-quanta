@@ -65,6 +65,27 @@ def _sort_candidates(candidates: List[Candidate]) -> List[Candidate]:
         )
     )
 
+# Marker: unseen-stem fallback tier for vowel inversion
+def _append_vowel_inv_candidate(
+    cands: List[Candidate],
+    p1: str,
+    p2: str,
+    rule: str,
+    sutra: str,
+    surface: str,
+    known_score: float,
+) -> None:
+    if len(p1) < 2 or len(p2) < 2:
+        return
+    if _is_valid_stem(p1) and _is_valid_stem(p2):
+        cands.append(([p1, p2], rule, sutra, known_score))
+        return
+    fwd, _ = combine_sandhi(p1, p2)
+    if any(item[0] == surface and item[2] == sutra for item in fwd):
+        cov = _lexical_coverage([p1, p2])
+        cands.append(([p1, p2], rule, sutra, round(0.72 + 0.14 * cov, 4)))
+
+
 def _invert_savarna_dirgha(surface: str) -> List[Candidate]:
     cands: List[Candidate] = []
     n = len(surface)
@@ -110,8 +131,7 @@ def _invert_guna(surface: str) -> List[Candidate]:
                 for r_start in ["i", "ī"]:
                     p1 = left_base + l_end
                     p2 = r_start + right_base
-                    if _is_valid_stem(p1) and _is_valid_stem(p2):
-                        cands.append(([p1, p2], "guna", "6.1.87", 0.94))
+                    _append_vowel_inv_candidate(cands, p1, p2, "guna", "6.1.87", surface, 0.94)
         elif surface[i] == "o":
             left_base = surface[:i]
             right_base = surface[i+1:]
@@ -119,8 +139,7 @@ def _invert_guna(surface: str) -> List[Candidate]:
                 for r_start in ["u", "ū"]:
                     p1 = left_base + l_end
                     p2 = r_start + right_base
-                    if _is_valid_stem(p1) and _is_valid_stem(p2):
-                        cands.append(([p1, p2], "guna", "6.1.87", 0.94))
+                    _append_vowel_inv_candidate(cands, p1, p2, "guna", "6.1.87", surface, 0.94)
         elif surface[i:i+2] == "ar":
             left_base = surface[:i]
             right_base = surface[i+2:]
