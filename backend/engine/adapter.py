@@ -86,7 +86,7 @@ class EngineAdapter:
 
             # Fallback: if samasa_tree is empty AND tokens has only 1 entry,
             # try _samasa.generate_compound_tree() directly.
-            if len(children) < 2 and len(tokens) <= 1:
+            if len(children) < 2:
                 try:
                     import _samasa
                     logger.info(f"[DEBUG] Attempting compound rescue for {iast_input}")
