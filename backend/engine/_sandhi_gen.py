@@ -303,6 +303,50 @@ def _invert_visarga_satva(surface: str) -> List[Candidate]:
                 cands.append(([p1, p2], "visarga_satva", "8.3.34", round(score, 4)))
     return cands
 
+# Marker: visarga-utva, rutva, stutva, and anusvara inversion
+def _invert_visarga_utva_rutva_stutva_anusvara(surface: str) -> List[Candidate]:
+    cands: List[Candidate] = []
+    n = len(surface)
+    voiced = set("gghṅjjhñḍḍhṇddhnnbbhmyrlvh")
+    vowels = set("aāiīuūṛṝḷeaiou")
+    for i in range(1, n - 1):
+        ch = surface[i]
+        nxt = surface[i + 1]
+        # Visarga-utva (6.1.114): o + voiced -> aḥ + voiced
+        if ch == "o" and nxt in voiced and not surface[i - 1].isspace():
+            p1, p2 = surface[:i] + "aḥ", surface[i + 1 :]
+            if len(p1) >= 3 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                score = 0.78 + 0.16 * cov
+                cands.append(([p1, p2], "visarga_utva", "6.1.114", round(score, 4)))
+
+        # Visarga-rutva (8.2.66): ir/ur + voiced/vowel -> iḥ/uḥ + ...
+        if ch == "r" and surface[i - 1] in ("i", "u") and (nxt in voiced or nxt in vowels):
+            p1, p2 = surface[:i] + "ḥ", surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                score = 0.78 + 0.16 * cov
+                cands.append(([p1, p2], "visarga_rutva", "8.2.66", round(score, 4)))
+
+        # Visarga-satva + stutva (8.3.34 / 8.4.41): ṣ + ṭ/ṭh -> ḥ + ṭ/ṭh
+        if ch == "ṣ" and nxt in ("ṭ", "ṭh") and not surface[i - 1].isspace():
+            p1, p2 = surface[:i] + "ḥ", surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                score = 0.78 + 0.16 * cov
+                cands.append(([p1, p2], "visarga_stutva", "8.4.41", round(score, 4)))
+
+        # Anusvara (8.3.23): ṃ + consonant -> m + consonant
+        if ch == "ṃ" and nxt not in vowels and not nxt.isspace():
+            p1, p2 = surface[:i] + "m", surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                bonus = 0.12 if p1 == "sam" else 0.0
+                score = min(0.95, 0.76 + 0.16 * cov + bonus)
+                cands.append(([p1, p2], "anusvara", "8.3.23", round(score, 4)))
+    return cands
+
+
 def invert_sandhi(surface: str, state: Optional[DerivationState] = None) -> Tuple[List[Candidate], Optional[str]]:
     raw = surface.strip()
     if len(raw) < 2:
@@ -318,6 +362,7 @@ def invert_sandhi(surface: str, state: Optional[DerivationState] = None) -> Tupl
     raw_candidates.extend(_invert_purvarupa(raw))
     raw_candidates.extend(_invert_vrddhi_and_ayadi(raw))
     raw_candidates.extend(_invert_visarga_satva(raw))
+    raw_candidates.extend(_invert_visarga_utva_rutva_stutva_anusvara(raw))
 
     if not raw_candidates:
         return ([], "no_rule_matches")
