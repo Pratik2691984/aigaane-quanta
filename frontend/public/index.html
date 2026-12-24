@@ -562,19 +562,49 @@
         <div class="card-head">
           <div>
             <h2>Sandhi Combiner</h2>
-            <p>Combine Sanskrit segments and inspect governing rules and deterministic audit cases.</p>
+            <p>Deterministic rule-first phonological join: same input yields the same result with sūtra attribution.</p>
           </div>
-          <span class="badge">Śikṣā · 6.1</span>
+          <span class="badge">Aṣṭādhyāyī · Sandhi</span>
         </div>
-        <div class="controls">
-          <input type="text" id="sandhi-p1" value="a" placeholder="Left" autocomplete="off" spellcheck="false" style="width: 108px; text-align: center;" />
-          <span style="color: var(--text-muted);">+</span>
-          <input type="text" id="sandhi-p2" value="i" placeholder="Right" autocomplete="off" spellcheck="false" style="width: 108px; text-align: center;" />
-          <button type="button" id="sandhi-combine" class="btn-primary">Combine</button>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;" role="group" aria-label="Sandhi mode">
+          <button type="button" class="btn-primary" id="sandhi-mode-join" aria-pressed="true">Join (Sandhi)</button>
+          <button type="button" class="btn-secondary" id="sandhi-mode-split" aria-pressed="false">Split (Sandhi-viccheda)</button>
+        </div>
+        <div id="sandhi-join-pane">
+          <div class="controls">
+            <input type="text" id="sandhi-p1" value="a" placeholder="Left (IAST / Dev / SLP1)" autocomplete="off" spellcheck="false" style="width: 132px; text-align: center;" />
+            <span style="color: var(--text-muted);">+</span>
+            <input type="text" id="sandhi-p2" value="i" placeholder="Right (IAST / Dev / SLP1)" autocomplete="off" spellcheck="false" style="width: 132px; text-align: center;" />
+            <button type="button" id="sandhi-combine" class="btn-primary">Combine</button>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;" aria-label="Sandhi join examples">
+            <button type="button" class="btn-secondary sandhi-preset" data-left="a" data-right="i">a + i → e (6.1.87)</button>
+            <button type="button" class="btn-secondary sandhi-preset" data-left="vidyā" data-right="ālaya">vidyā + ālaya → vidyālaya (6.1.101)</button>
+            <button type="button" class="btn-secondary sandhi-preset" data-left="deva" data-right="indra">deva + indra → devendra (6.1.87)</button>
+          </div>
+        </div>
+        <div id="sandhi-split-pane" style="display: none;">
+          <div class="controls">
+            <input type="text" id="sandhi-split-input" value="rāmeva" placeholder="Surface (IAST / Dev / SLP1)" autocomplete="off" spellcheck="false" style="width: 210px;" />
+            <button type="button" id="sandhi-split-btn" class="btn-primary">Split</button>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;" aria-label="Sandhi split examples">
+            <button type="button" class="btn-secondary sandhi-split-preset" data-surface="rāmeva">rāmeva</button>
+            <button type="button" class="btn-secondary sandhi-split-preset" data-surface="vidyālaya">vidyālaya</button>
+            <button type="button" class="btn-secondary sandhi-split-preset" data-surface="devendra">devendra</button>
+          </div>
         </div>
         <div id="sandhi-result" class="result-box" aria-live="polite"></div>
-        <details style="margin-top: 14px;">
-          <summary style="cursor: pointer; color: var(--text-muted); font-size: 0.88rem;">Known-Good Sandhi Audit Cases</summary>
+        <details open style="margin-top: 14px;">
+          <summary style="cursor: pointer; color: var(--text-muted); font-size: 0.88rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+            <span>Known-Good Sandhi Audit Cases</span>
+            <span id="sandhi-audit-summary" style="font-weight: 600;"></span>
+          </summary>
+          <div style="display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;" role="group" aria-label="Filter sandhi audit cases">
+            <button type="button" class="btn-secondary sandhi-audit-filter" data-filter="ALL" aria-pressed="true">All</button>
+            <button type="button" class="btn-secondary sandhi-audit-filter" data-filter="PASS" aria-pressed="false">Pass</button>
+            <button type="button" class="btn-secondary sandhi-audit-filter" data-filter="FAIL" aria-pressed="false">Fail</button>
+          </div>
           <div class="table-wrap" style="margin-top: 10px;">
             <table>
               <thead>
@@ -600,6 +630,11 @@
         <div class="controls">
           <input type="text" id="samasa-input" value="nīlotpalam" placeholder="Enter compound (e.g. nīlotpalam)" autocomplete="off" spellcheck="false" style="flex: 1 1 240px;" />
           <button type="button" id="samasa-analyze" class="btn-primary">Analyze</button>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;" aria-label="Samāsa examples">
+          <button type="button" class="btn-secondary samasa-preset" data-compound="nīlotpalam">nīlotpalam (karmadhāraya)</button>
+          <button type="button" class="btn-secondary samasa-preset" data-compound="rājaputraḥ">rājaputraḥ (tatpuruṣa)</button>
+          <button type="button" class="btn-secondary samasa-preset" data-compound="rājendraḥ">rājendraḥ</button>
         </div>
         <div id="samasa-result" class="result-box" aria-live="polite"></div>
       </div>
@@ -683,6 +718,10 @@
           <input type="text" id="chandas-input" value="dharmakṣetre kurukṣetre" autocomplete="off" spellcheck="false" style="flex: 1 1 220px;" />
           <button type="button" id="chandas-scan" class="btn-primary">Scan Meter</button>
         </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;" aria-label="Chandas examples">
+          <button type="button" class="btn-secondary chandas-preset" data-verse="dharmakṣetre kurukṣetre">dharmakṣetre kurukṣetre (8 syl)</button>
+          <button type="button" class="btn-secondary chandas-preset" data-verse="yadā yadā hi dharmasya glānir bhavati bhārata">yadā yadā hi dharmasya...</button>
+        </div>
         <div id="chandas-result" class="result-box" aria-live="polite"></div>
         <div class="footer-note">
           <span>22-śruti &amp; tāla synthesis are separated from pure prosody scanning.</span>
@@ -704,6 +743,12 @@
         <div class="controls">
           <input type="text" id="kosha-word" value="dharma" placeholder="Enter headword…" autocomplete="off" spellcheck="false" style="flex: 1 1 200px;" />
           <button type="button" id="kosha-lookup" class="btn-primary">Lookup</button>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;" aria-label="Kosha examples">
+          <button type="button" class="btn-secondary kosha-preset" data-word="dharma">dharma</button>
+          <button type="button" class="btn-secondary kosha-preset" data-word="jñāna">jñāna</button>
+          <button type="button" class="btn-secondary kosha-preset" data-word="ānanda">ānanda</button>
+          <button type="button" class="btn-secondary kosha-preset" data-word="yoga">yoga</button>
         </div>
         <div id="kosha-result" class="result-box" aria-live="polite"></div>
       </div>
@@ -874,8 +919,15 @@
 
       // Sandhi — canonical backend API with explicit RULE_APPLIED / UNCHANGED / UNRESOLVED status
       function resolveSandhiApiBase() {
+        if (typeof window.API_BASE === "string" && window.API_BASE.trim()) {
+          return window.API_BASE.trim().replace(/\/+$/, "");
+        }
         if (typeof API_BASE === "string" && API_BASE.trim()) {
           return API_BASE.trim().replace(/\/+$/, "");
+        }
+        const host = window.location.hostname;
+        if (host === "127.0.0.1" || host === "localhost") {
+          return "https://api.aigaane.in";
         }
         return "";
       }
@@ -914,18 +966,67 @@
         }
       }
 
+      const SANDHI_RULE_LABELS = {
+        guna: "Guṇa (vowel grade)",
+        savarna_dirgha: "Savarṇa-dīrgha (homogeneous long vowel)",
+        vrddhi: "Vṛddhi (vrddhi vowel grade)",
+        iko_yan_aci: "Yaṇ (semivowel before vowel)",
+        visarga_o: "Visarga → o",
+        visarga_o_with_avagraha: "Pūrvarūpa / avagraha",
+        jastva: "Jaśtva (voiced stop)",
+        scutva: "Ścutva (palatal assimilation)",
+        "ścutva": "Ścutva (palatal assimilation)",
+      };
+
+      function formatSandhiRuleLabel(ruleCode) {
+        if (!ruleCode) return "";
+        const clean = String(ruleCode).trim();
+        const friendly = SANDHI_RULE_LABELS[clean] || SANDHI_RULE_LABELS[clean.toLowerCase()];
+        return friendly ? `${friendly} (${clean})` : clean;
+      }
+
       async function renderSandhi() {
         const l = document.getElementById("sandhi-p1").value;
         const r = document.getElementById("sandhi-p2").value;
+        const lClean = String(l ?? "").trim().normalize("NFC");
+        const rClean = String(r ?? "").trim().normalize("NFC");
         const res = await combineSandhi(l, r);
         const sutraBadge = res.sutra
           ? `<span class="sutra-pill">Sūtra ${esc(res.sutra)}</span>`
           : `<span class="sutra-pill">${esc(res.status)}</span>`;
-        const ruleText = res.rule || res.error || res.status;
+        const ruleText = formatSandhiRuleLabel(res.rule) || res.error || res.status;
+        const stepRule = res.sutra ? `${esc(ruleText)} (${esc(res.sutra)})` : esc(ruleText);
         document.getElementById("sandhi-result").innerHTML =
-          `<div><strong style="color: var(--text-main); font-size: 1.05rem;">${esc(res.out)}</strong> ${sutraBadge}</div>` +
-          `<div style="margin-top: 5px; font-size: 0.84rem;">${esc(ruleText)} · Status: <code>${esc(res.status)}</code> · Dev: ${esc(toDev(res.out))} · SLP1: <code>${esc(toSlp1(res.out))}</code></div>` +
-          `<div class="trace-box">Trace: NFC("${esc(l.trim())}") + NFC("${esc(r.trim())}") → ${esc(ruleText)} (${esc(res.sutra || "none")}) [${esc(res.status)}] → "${esc(res.out)}"</div>`;
+          `<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">` +
+          `<div><strong style="color: var(--text-main); font-size: 1.08rem;">${esc(res.out || "—")}</strong> ${sutraBadge}</div>` +
+          `<button type="button" class="btn-secondary" id="sandhi-copy-btn" style="padding: 4px 10px; font-size: 0.78rem;">Copy result</button>` +
+          `</div>` +
+          `<div style="margin-top: 6px; font-size: 0.84rem;">${esc(ruleText)} · Status: <code>${esc(res.status)}</code> · Dev: ${esc(toDev(res.out))} · SLP1: <code>${esc(toSlp1(res.out))}</code></div>` +
+          `<div class="trace-box">Derivation: "${esc(lClean)}" + "${esc(rClean)}" → ${stepRule} [${esc(res.status)}] → "${esc(res.out || "")}"</div>`;
+        const copyBtn = document.getElementById("sandhi-copy-btn");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", async () => {
+            const val = res.out || "";
+            if (!val) return;
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(val);
+              } else {
+                const ta = document.createElement("textarea");
+                ta.value = val;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                ta.remove();
+              }
+              copyBtn.textContent = "Copied";
+              window.setTimeout(() => { copyBtn.textContent = "Copy result"; }, 1500);
+            } catch (_) {
+              copyBtn.textContent = "Copy failed";
+              window.setTimeout(() => { copyBtn.textContent = "Copy result"; }, 1500);
+            }
+          });
+        }
       }
 
       const GOLDEN = [
@@ -936,22 +1037,209 @@
         ["deva", "indra", "devendra", "6.1.87"]
       ];
 
+      let sandhiAuditRows = [];
+      let sandhiAuditFilter = "ALL";
+
+      function paintSandhiAudit() {
+        const tbody = document.getElementById("sandhi-audit-body");
+        const summary = document.getElementById("sandhi-audit-summary");
+        if (!tbody) return;
+        const passCount = sandhiAuditRows.filter((item) => item.ok).length;
+        if (summary) {
+          summary.textContent = `${passCount} / ${sandhiAuditRows.length} pass`;
+        }
+        const visible = sandhiAuditRows.filter((item) => {
+          if (sandhiAuditFilter === "PASS") return item.ok;
+          if (sandhiAuditFilter === "FAIL") return !item.ok;
+          return true;
+        });
+        if (!visible.length) {
+          tbody.innerHTML = `<tr><td colspan="6" style="color: var(--text-muted);">No audit rows match "${esc(sandhiAuditFilter)}".</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = visible.map((item) =>
+          `<tr><td>${esc(item.l)}</td><td>${esc(item.r)}</td><td>${esc(item.exp)}</td><td>${esc(item.got)}</td>` +
+          `<td class="sutra-tag">${esc(item.shownSutra)}</td>` +
+          `<td style="color: ${item.ok ? "var(--ok)" : "var(--warn)"}; font-weight: 600;">${item.ok ? "PASS" : "FAIL"}</td></tr>`
+        ).join("");
+      }
+
       (async function populateSandhiAudit() {
         const tbody = document.getElementById("sandhi-audit-body");
         if (!tbody) return;
-        const rows = await Promise.all(GOLDEN.map(async ([l, r, exp, sutra]) => {
+        sandhiAuditRows = await Promise.all(GOLDEN.map(async ([l, r, exp, sutra]) => {
           const gotRes = await combineSandhi(l, r);
           const got = gotRes.out;
           const ok = got === exp && gotRes.status === "RULE_APPLIED";
           const shownSutra = gotRes.sutra || sutra;
-          return `<tr><td>${esc(l)}</td><td>${esc(r)}</td><td>${esc(exp)}</td><td>${esc(got)}</td>` +
-            `<td class="sutra-tag">${esc(shownSutra)}</td>` +
-            `<td style="color: ${ok ? "var(--ok)" : "var(--warn)"}; font-weight: 600;">${ok ? "PASS" : "CHECK"}</td></tr>`;
+          return { l, r, exp, got, shownSutra, ok };
         }));
-        tbody.innerHTML = rows.join("");
+        paintSandhiAudit();
       })();
 
+      async function splitSandhi(surface) {
+        const s = String(surface ?? "").trim().normalize("NFC");
+        if (!s) {
+          return { status: "UNRESOLVED", surface: "", iast: "", candidates: [], error: "empty input" };
+        }
+        try {
+          const base = resolveSandhiApiBase();
+          const res = await fetch(`${base}/api/v3/sandhi/split`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json; charset=utf-8" },
+            body: JSON.stringify({ text: s, max_candidates: 8 }),
+          });
+          if (!res.ok) {
+            return { status: "UNRESOLVED", surface: s, iast: s, candidates: [], error: `HTTP ${res.status}` };
+          }
+          const data = await res.json();
+          const list = Array.isArray(data.candidates) ? data.candidates : [];
+          return {
+            status: list.length > 0 ? "CANDIDATES_FOUND" : "UNRESOLVED",
+            surface: data.surface ? String(data.surface) : s,
+            iast: data.iast ? String(data.iast) : s,
+            candidates: list,
+            errors: data.errors || null,
+          };
+        } catch (err) {
+          return { status: "UNRESOLVED", surface: s, iast: s, candidates: [], error: String(err) };
+        }
+      }
+
+      async function renderSandhiSplit() {
+        const inputEl = document.getElementById("sandhi-split-input");
+        const resultEl = document.getElementById("sandhi-result");
+        if (!inputEl || !resultEl) return;
+        const raw = inputEl.value;
+        const clean = String(raw ?? "").trim().normalize("NFC");
+        const res = await splitSandhi(raw);
+        if (!res.candidates || res.candidates.length === 0) {
+          const reason = res.error || (Array.isArray(res.errors) && res.errors.join("; ")) || "no_rule_matches";
+          resultEl.innerHTML =
+            `<div><strong style="color: var(--text-main); font-size: 1.05rem;">${esc(clean || "—")}</strong> <span class="sutra-pill">UNRESOLVED</span></div>` +
+            `<div style="margin-top: 6px; font-size: 0.84rem; color: var(--warn);">No verified inverse split candidate in current deterministic rules (${esc(reason)}) · Status: <code>UNRESOLVED</code></div>` +
+            `<div class="trace-box">Split trace: "${esc(clean)}" → no split candidates [UNRESOLVED]</div>`;
+          return;
+        }
+        const top = res.candidates[0];
+        const topParts = Array.isArray(top.split) ? top.split.join(" + ") : String(top.split || "");
+        const itemsHtml = res.candidates.map((cand, idx) => {
+          const partsStr = Array.isArray(cand.split) ? cand.split.join(" + ") : String(cand.split || "");
+          const rLabel = formatSandhiRuleLabel(cand.rule) || "rule";
+          const sLabel = cand.sutra ? `Sūtra ${esc(cand.sutra)}` : "no sūtra";
+          const scLabel = typeof cand.score === "number" ? ` · score ${cand.score.toFixed(2)}` : "";
+          return `<div style="margin-top: ${idx === 0 ? "6px" : "4px"}; font-size: 0.85rem;">` +
+            `<strong>${esc(partsStr)}</strong> <span class="sutra-pill">${sLabel}</span> ` +
+            `<span style="color: var(--text-muted);">· ${esc(rLabel)}${esc(scLabel)}</span></div>`;
+        }).join("");
+
+        resultEl.innerHTML =
+          `<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">` +
+          `<div><strong style="color: var(--text-main); font-size: 1.08rem;">${esc(topParts)}</strong> <span class="sutra-pill">${res.candidates.length} candidate${res.candidates.length === 1 ? "" : "s"}</span></div>` +
+          `<button type="button" class="btn-secondary" id="sandhi-split-copy-btn" style="padding: 4px 10px; font-size: 0.78rem;">Copy top split</button>` +
+          `</div>` +
+          `<div style="margin-top: 6px; font-size: 0.84rem;">Input: <code>${esc(clean)}</code> · IAST: <code>${esc(res.iast)}</code> · Dev: ${esc(toDev(topParts))}</div>` +
+          `${itemsHtml}` +
+          `<div class="trace-box">Split trace: "${esc(clean)}" → ${esc(topParts)} (${esc(formatSandhiRuleLabel(top.rule) || "rule")}, ${esc(top.sutra || "none")})</div>`;
+
+        const copyBtn = document.getElementById("sandhi-split-copy-btn");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", async () => {
+            if (!topParts) return;
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(topParts);
+              } else {
+                const ta = document.createElement("textarea");
+                ta.value = topParts;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                ta.remove();
+              }
+              copyBtn.textContent = "Copied";
+              window.setTimeout(() => { copyBtn.textContent = "Copy top split"; }, 1500);
+            } catch (_) {
+              copyBtn.textContent = "Copy failed";
+              window.setTimeout(() => { copyBtn.textContent = "Copy top split"; }, 1500);
+            }
+          });
+        }
+      }
+
+      let sandhiMode = "join";
+
+      function setSandhiMode(mode) {
+        sandhiMode = mode === "split" ? "split" : "join";
+        const joinPane = document.getElementById("sandhi-join-pane");
+        const splitPane = document.getElementById("sandhi-split-pane");
+        const joinBtn = document.getElementById("sandhi-mode-join");
+        const splitBtn = document.getElementById("sandhi-mode-split");
+        if (joinPane) joinPane.style.display = sandhiMode === "join" ? "" : "none";
+        if (splitPane) splitPane.style.display = sandhiMode === "split" ? "" : "none";
+        if (joinBtn) {
+          joinBtn.className = sandhiMode === "join" ? "btn-primary" : "btn-secondary";
+          joinBtn.setAttribute("aria-pressed", sandhiMode === "join" ? "true" : "false");
+        }
+        if (splitBtn) {
+          splitBtn.className = sandhiMode === "split" ? "btn-primary" : "btn-secondary";
+          splitBtn.setAttribute("aria-pressed", sandhiMode === "split" ? "true" : "false");
+        }
+        if (sandhiMode === "split") {
+          const splitInput = document.getElementById("sandhi-split-input");
+          if (splitInput) lastInput = splitInput;
+          renderSandhiSplit();
+        } else {
+          const p1 = document.getElementById("sandhi-p1");
+          if (p1) lastInput = p1;
+          renderSandhi();
+        }
+      }
+
+      document.getElementById("sandhi-mode-join")?.addEventListener("click", () => setSandhiMode("join"));
+      document.getElementById("sandhi-mode-split")?.addEventListener("click", () => setSandhiMode("split"));
       document.getElementById("sandhi-combine").addEventListener("click", renderSandhi);
+      document.getElementById("sandhi-split-btn")?.addEventListener("click", renderSandhiSplit);
+      const splitInputEl = document.getElementById("sandhi-split-input");
+      if (splitInputEl) {
+        splitInputEl.addEventListener("focus", () => { lastInput = splitInputEl; });
+        splitInputEl.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter") renderSandhiSplit();
+        });
+      }
+      document.querySelectorAll(".sandhi-split-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const inp = document.getElementById("sandhi-split-input");
+          if (inp) { inp.value = btn.getAttribute("data-surface") || ""; lastInput = inp; }
+          renderSandhiSplit();
+        });
+      });
+      ["sandhi-p1", "sandhi-p2"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") renderSandhi();
+          });
+        }
+      });
+      document.querySelectorAll(".sandhi-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p1 = document.getElementById("sandhi-p1");
+          const p2 = document.getElementById("sandhi-p2");
+          if (p1) { p1.value = btn.getAttribute("data-left") || ""; lastInput = p1; }
+          if (p2) { p2.value = btn.getAttribute("data-right") || ""; }
+          renderSandhi();
+        });
+      });
+      document.querySelectorAll(".sandhi-audit-filter").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sandhiAuditFilter = btn.getAttribute("data-filter") || "ALL";
+          document.querySelectorAll(".sandhi-audit-filter").forEach((b) => {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          paintSandhiAudit();
+        });
+      });
 
       // Samasa
       async function analyzeSamasa(text) {
@@ -984,29 +1272,85 @@
         const input = document.getElementById("samasa-input").value;
         const res = await analyzeSamasa(input);
         const out = document.getElementById("samasa-result");
+        const cleanInput = String(input ?? "").trim().normalize("NFC");
         if (res.status === "UNRESOLVED") {
           out.innerHTML =
-            `<div>Status: <code>UNRESOLVED</code>${res.error ? " · " + esc(res.error) : ""}</div>`;
+            `<div>Could not resolve compound for <strong>${esc(cleanInput || "—")}</strong> · Status: <code>UNRESOLVED</code>${res.error ? " · " + esc(res.error) : ""}</div>`;
           return;
         }
         if (res.status === "NO_COMPOUND") {
           out.innerHTML =
-            `<div>No compound analysis found for <strong>${esc(input)}</strong> · Status: <code>NO_COMPOUND</code></div>`;
+            `<div>No compound analysis found for <strong>${esc(cleanInput || "—")}</strong> · Status: <code>NO_COMPOUND</code></div>`;
           return;
         }
         const top = res.candidates[0];
-        const sutraBadge =
-          Array.isArray(top.sutras_applied) && top.sutras_applied.length > 0
-            ? `<span class="sutra-pill">Sūtra ${esc(top.sutras_applied[0])}</span>`
-            : "";
-        const constituents = Array.isArray(top.constituents) ? top.constituents.join(" + ") : "";
+        const sutrasList = Array.isArray(top.sutras_applied) && top.sutras_applied.length > 0
+          ? top.sutras_applied
+          : (Array.isArray(top.sutra_chain) ? top.sutra_chain : []);
+        const sutraBadge = sutrasList.length > 0
+          ? `<span class="sutra-pill">Sūtra ${esc(sutrasList.join(", "))}</span>`
+          : "";
+        const constituents = Array.isArray(top.constituents)
+          ? top.constituents.join(" + ")
+          : (Array.isArray(top.parse) ? top.parse.map((p) => p.surface || p.stem).filter(Boolean).join(" + ") : "");
+        const vigrahaText = top.vigraha_laukika || top.vigraha || "—";
+        const alaukikaLine = top.vigraha_alaukika
+          ? `<div style="margin-top: 4px; font-size: 0.82rem; color: var(--text-muted);">Alaukika vigraha: <code>${esc(top.vigraha_alaukika)}</code></div>`
+          : "";
+        const extraCandsHtml = res.candidates.length > 1
+          ? `<div style="margin-top: 8px; font-size: 0.82rem; color: var(--text-muted);">` +
+            `Additional candidates: ` +
+            res.candidates.slice(1).map((c) => {
+              const parts = Array.isArray(c.constituents) ? c.constituents.join(" + ") : String(c.constituents || "");
+              return `<code>${esc(c.samasa_type || "compound")}</code> (${esc(parts || "—")})`;
+            }).join(" · ") +
+            `</div>`
+          : "";
         out.innerHTML =
-          `<div><strong style="color: var(--text-main); font-size: 1.05rem;">${esc(top.samasa_type)}</strong> ${sutraBadge}</div>` +
+          `<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">` +
+          `<div><strong style="color: var(--text-main); font-size: 1.05rem;">${esc(top.samasa_type || "compound")}</strong> ${sutraBadge}</div>` +
+          `<button type="button" class="btn-secondary" id="samasa-copy-btn" style="padding: 4px 10px; font-size: 0.78rem;">Copy vigraha</button>` +
+          `</div>` +
           `<div style="margin-top: 5px; font-size: 0.84rem;">Constituents: <code>${esc(constituents)}</code> · Confidence: ${Number(top.confidence || 0).toFixed(2)} · Status: <code>${esc(res.status)}</code></div>` +
-          `<div style="margin-top: 5px; font-size: 0.84rem;">Vigraha: ${esc(top.vigraha_laukika || "")}</div>`;
+          `<div style="margin-top: 5px; font-size: 0.84rem;">Vigraha: <strong>${esc(vigrahaText)}</strong> · Dev: ${esc(toDev(vigrahaText))}</div>` +
+          `${alaukikaLine}` +
+          `${extraCandsHtml}`;
+        const copyBtn = document.getElementById("samasa-copy-btn");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", async () => {
+            if (!vigrahaText || vigrahaText === "—") return;
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(vigrahaText);
+              } else {
+                const ta = document.createElement("textarea");
+                ta.value = vigrahaText;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                ta.remove();
+              }
+              copyBtn.textContent = "Copied";
+              window.setTimeout(() => { copyBtn.textContent = "Copy vigraha"; }, 1500);
+            } catch (_) {
+              copyBtn.textContent = "Copy failed";
+              window.setTimeout(() => { copyBtn.textContent = "Copy vigraha"; }, 1500);
+            }
+          });
+        }
       }
 
       document.getElementById("samasa-analyze").addEventListener("click", renderSamasa);
+      document.getElementById("samasa-input")?.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") renderSamasa();
+      });
+      document.querySelectorAll(".samasa-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const inp = document.getElementById("samasa-input");
+          if (inp) { inp.value = btn.getAttribute("data-compound") || ""; lastInput = inp; }
+          renderSamasa();
+        });
+      });
 
       // Tiṅanta
       // Tiṅanta -- driven by /api/v3/morphology/tinanta/paradigm
@@ -1097,9 +1441,17 @@
         const statusColor = allTable ? "var(--ok)" : "var(--warn)";
         const meaning = data.meaning ? ` — ${data.meaning}` : "";
 
+        const noteParts = [];
+        if (data.usage_note) noteParts.push(String(data.usage_note));
+        if (data.warning) noteParts.push(String(data.warning));
+        const noteHtml = noteParts.length
+          ? `<div style="margin-top: 4px; font-size: 0.8rem; color: var(--text-muted);">${esc(noteParts.join(" · "))}</div>`
+          : "";
+
         meta.innerHTML =
           `<span style="color: ${statusColor}; font-weight: 600;">${esc(status)}</span> ` +
-          `<span class="sutra-pill">${esc(dhatu)}${esc(meaning)} · ${esc(lakara)} · ${esc(pada)}</span>`;
+          `<span class="sutra-pill">${esc(dhatu)}${esc(meaning)} · ${esc(lakara)} · ${esc(pada)}</span>` +
+          `${noteHtml}`;
 
         const header =
           `<thead><tr><th>Puruṣa</th>` +
@@ -1167,7 +1519,7 @@
         const rawStem = (stemEl.value || "deva").trim() || "deva";
         const selectedType = typeEl.value || "a_m";
         const linga = SUBANTA_TYPE_TO_LINGA[selectedType] || selectedType;
-        const apiBase = (window.API_BASE || "").replace(/\/$/, "");
+        const apiBase = resolveSandhiApiBase();
         const url = `${apiBase}/api/v3/morphology/subanta/paradigm?stem=${encodeURIComponent(rawStem)}&linga=${encodeURIComponent(linga)}`;
 
         try {
@@ -1297,12 +1649,41 @@
           : SAMPLE_VERSES;
         const list = matches.length ? matches : SAMPLE_VERSES;
         document.getElementById("corpus-result").innerHTML =
-          `<div class="sutra-tag" style="margin-bottom: 8px;">${matches.length} quick sample match(es) · full corpus (114,341 verses) in Canon</div>` +
+          `<div class="sutra-tag" style="margin-bottom: 8px;">${matches.length} sample match(es) across ${SAMPLE_VERSES.length} quick verses · full Canon view in canon.html</div>` +
           list.map((v) =>
-            `<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);"><div class="sutra-tag">${esc(v.ref)}</div><div style="color: var(--text-main); margin-top: 2px;">${esc(v.text)}</div></div>`
+            `<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);">` +
+            `<div class="sutra-tag">${esc(v.ref)}</div>` +
+            `<div style="color: var(--text-main); margin-top: 2px;">${esc(v.text)}</div>` +
+            `<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-size: 0.8rem;">` +
+            `<a href="canon.html" style="color: var(--accent);">Open in Canon →</a>` +
+            `<button type="button" class="btn-secondary corpus-to-chandas" data-text="${esc(v.text)}" style="padding: 2px 8px; font-size: 0.76rem;">Scan in Chandas</button>` +
+            `</div></div>`
           ).join("");
+        document.querySelectorAll(".corpus-to-chandas").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cInp = document.getElementById("chandas-input");
+            const cTab = document.getElementById("tab-chandas");
+            if (cInp) { cInp.value = btn.getAttribute("data-text") || ""; lastInput = cInp; }
+            if (cTab) cTab.click();
+            if (typeof renderChandas === "function") renderChandas();
+          });
+        });
       }
 
+      document.querySelectorAll(".chandas-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const inp = document.getElementById("chandas-input");
+          if (inp) { inp.value = btn.getAttribute("data-verse") || ""; lastInput = inp; }
+          renderChandas();
+        });
+      });
+      document.querySelectorAll(".kosha-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const inp = document.getElementById("kosha-word");
+          if (inp) { inp.value = btn.getAttribute("data-word") || ""; lastInput = inp; }
+          renderKosha();
+        });
+      });
       document.getElementById("corpus-search").addEventListener("click", renderCorpus);
 
       // Initial deterministic render on load
