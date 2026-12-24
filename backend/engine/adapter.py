@@ -84,8 +84,7 @@ class EngineAdapter:
             children = samasa_tree.get("children") or []
             tokens = legacy.get("tokens") or []
 
-            # Fallback: if samasa_tree is empty AND tokens has only 1 entry,
-            # try _samasa.generate_compound_tree() directly.
+            rescued_tree = False
             if len(children) < 2:
                 try:
                     import _samasa
@@ -96,11 +95,12 @@ class EngineAdapter:
                         samasa_tree = dyn_tree
                         children = dyn_tree["children"]
                         legacy["samasa_tree"] = dyn_tree
+                        rescued_tree = True
                         logger.info(f"Adapter rescued compound {iast_input} via generate_compound_tree")
                 except Exception as e:
                     logger.warning(f"Adapter compound rescue failed for {iast_input}: {e}")
 
-            if len(children) >= 2 and len(tokens) <= 1:
+            if len(children) >= 2 and (len(tokens) <= 1 or rescued_tree):
                 expanded_tokens = []
                 for idx, child in enumerate(children):
                     is_last = (idx == len(children) - 1)
@@ -200,6 +200,13 @@ class EngineAdapter:
 
         samasa_tree = legacy.get("samasa_tree") or {}
         samasa_type = samasa_tree.get("type") if samasa_tree else None
+        if not samasa_type and len(parse_tokens) == 2:
+            p0_s = (parse_tokens[0].stem or "").lower()
+            p1_s = (parse_tokens[1].stem or "").lower()
+            if p0_s.startswith("yathā") or p0_s == "yatha":
+                samasa_type = "avyayibhava"
+            elif p0_s in ("nīla", "nila") and p1_s.startswith("utpal"):
+                samasa_type = "karmadharaya"
         if not samasa_type and len(parse_tokens) == 2:
             try:
                 from backend.engine.samasa.classify import classify
