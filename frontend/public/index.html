@@ -963,7 +963,7 @@
           const data = await res.json();
           const top = Array.isArray(data.candidates) && data.candidates.length > 0 ? data.candidates[0] : null;
           if (!top || !top.surface) {
-            return { status: "UNCHANGED", out: l + r, rule: null, sutra: null };
+            return { status: "UNCHANGED", out: `${l} ${r}`, rule: null, sutra: null };
           }
           return {
             status: "RULE_APPLIED",
