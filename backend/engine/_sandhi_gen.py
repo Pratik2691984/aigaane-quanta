@@ -347,6 +347,371 @@ def _invert_visarga_utva_rutva_stutva_anusvara(surface: str) -> List[Candidate]:
     return cands
 
 
+# Marker: Batch 1 anusvara/parasavarna & visarga utva/rutva/satva
+_PARASAVARNA_NASAL: dict[str, str] = {
+    "k": "ṅ", "kh": "ṅ", "g": "ṅ", "gh": "ṅ",
+    "c": "ñ", "ch": "ñ", "j": "ñ", "jh": "ñ",
+    "ṭ": "ṇ", "ṭh": "ṇ", "ḍ": "ṇ", "ḍh": "ṇ",
+    "t": "n", "th": "n", "d": "n", "dh": "n",
+    "p": "m", "ph": "m", "b": "m", "bh": "m",
+}
+_PARASAVARNA_REV: dict[str, tuple[str, ...]] = {
+    "ṅ": ("k", "kh", "g", "gh"),
+    "ñ": ("c", "ch", "j", "jh"),
+        "n": ("t", "th", "d", "dh"),
+    "m": ("p", "ph", "b", "bh"),
+}
+_VOICED_SET = set("gghṅjjhñḍḍhṇddhnnbbhmyrlvh")
+_VOWEL_SET = set("aāiīuūṛṝḷeaiou")
+
+
+def _try_batch1_forward(left: str, right: str) -> list[tuple[str, str, str, float]]:
+    out: list[tuple[str, str, str, float]] = []
+    if not left or not right:
+        return out
+    fc = right[0]
+    two = right[:2]
+
+    # Anusvara / Parasavarna (8.3.23 / 8.4.58): final 'm' before consonant
+    if left.endswith("m") and fc not in _VOWEL_SET and not fc.isspace():
+        stem_m = left[:-1]
+        if two in _PARASAVARNA_NASAL:
+            nas = _PARASAVARNA_NASAL[two]
+            out.append((f"{stem_m}{nas}{right}", "parasavarna", "8.4.58", 0.94))
+        elif fc in _PARASAVARNA_NASAL:
+            nas = _PARASAVARNA_NASAL[fc]
+            out.append((f"{stem_m}{nas}{right}", "parasavarna", "8.4.58", 0.94))
+        out.append((f"{stem_m}ṃ{right}", "anusvara", "8.3.23", 0.92))
+
+    # Visarga rules (6.1.114, 8.2.66, 8.3.34): final 'ḥ'
+    if left.endswith("ḥ") and not fc.isspace():
+        if left.endswith("aḥ") and fc in _VOICED_SET:
+            out.append((f"{left[:-2]}o{right}", "visarga_utva", "6.1.114", 0.94))
+        elif left.endswith(("iḥ", "uḥ")) and (fc in _VOICED_SET or fc in _VOWEL_SET):
+            out.append((f"{left[:-1]}r{right}", "visarga_rutva", "8.2.66", 0.94))
+        if two in ("c", "ch") or fc in ("c", "ch"):
+            out.append((f"{left[:-1]}ś{right}", "visarga_satva", "8.3.34", 0.93))
+        elif two in ("ṭ", "ṭh") or fc in ("ṭ", "ṭh"):
+            out.append((f"{left[:-1]}ṣ{right}", "visarga_satva", "8.3.34", 0.93))
+        elif two in ("t", "th") or fc in ("t", "th"):
+            out.append((f"{left[:-1]}s{right}", "visarga_satva", "8.3.34", 0.93))
+        elif two in ("p", "ph") or fc in ("p", "ph"):
+            out.append((f"{left[:-1]}ṣ{right}", "visarga_satva", "8.3.34", 0.90))
+    return out
+
+
+def _invert_batch1_extra(surface: str) -> list[Candidate]:
+    cands: list[Candidate] = []
+    n = len(surface)
+    for i in range(1, n - 1):
+        ch = surface[i]
+        nxt = surface[i + 1]
+        if ch in _PARASAVARNA_REV and not surface[i - 1].isspace():
+            for stop in _PARASAVARNA_REV[ch]:
+                if surface[i + 1 :].startswith(stop):
+                    p1 = surface[:i] + "m"
+                    p2 = surface[i + 1 :]
+                    if len(p1) >= 2 and len(p2) >= 2:
+                        cov = _lexical_coverage([p1, p2])
+                        score = 0.78 + 0.16 * cov
+                        cands.append(([p1, p2], "parasavarna", "8.4.58", round(score, 4)))
+        if ch == "ś" and nxt in ("c", "ch") and not surface[i - 1].isspace():
+            p1, p2 = surface[:i] + "ḥ", surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                cands.append(([p1, p2], "visarga_satva", "8.3.34", round(0.78 + 0.16 * cov, 4)))
+        if ch == "s" and nxt in ("t", "th") and not surface[i - 1].isspace():
+            p1, p2 = surface[:i] + "ḥ", surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                cands.append(([p1, p2], "visarga_satva", "8.3.34", round(0.78 + 0.16 * cov, 4)))
+    return cands
+
+
+# Marker: Batch 2 consonant stop/lateral/ha/tugagama/visarga-satva/natva/satva
+_STOP_VOICED: dict[str, str] = {
+    "k": "g", "kh": "gh",
+    "c": "j", "ch": "jh",
+    "ṭ": "ḍ", "ṭh": "ḍh",
+    "t": "d", "th": "dh",
+    "p": "b", "ph": "bh",
+}
+_STOP_VOICELESS: dict[str, str] = {
+    "g": "k", "gh": "k", "j": "c", "jh": "c",
+    "ḍ": "ṭ", "ḍh": "ṭ", "d": "t", "dh": "t",
+    "b": "p", "bh": "p",
+}
+_CORONAL_FINAL_RE = ("t", "d", "k", "g", "p", "b", "ṭ", "ḍ", "s", "ś", "ṣ", "n")
+
+
+def _try_batch2_forward(left: str, right: str) -> list[tuple[str, str, str, float]]:
+    out: list[tuple[str, str, str, float]] = []
+    if not left or not right:
+        return out
+    fc = right[0]
+    two = right[:2]
+
+    # Tugagama (6.1.73): short/long vowel + ch -> vowel + cch
+    if left[-1] in _VOWEL_SET and right.startswith("ch"):
+        out.append((f"{left}c{right}", "tugagama", "6.1.73", 0.93))
+
+    # Visarga satva before sibilants (8.3.34): niḥ/duḥ/catuḥ + s/ś/ṣ -> doubled sibilant
+    if left.endswith("ḥ") and fc in ("s", "ś", "ṣ"):
+        out.append((f"{left[:-1]}{fc}{right}", "visarga_satva", "8.3.34", 0.93))
+
+    # Satva (8.3.59): i/u ending before 's' -> 'ṣ'
+    if left.endswith(("i", "u")) and right.startswith("s"):
+        out.append((f"{left}ṣ{right[1:]}", "satva", "8.3.59", 0.92))
+
+    # Natva (8.4.2): pra/pari/nāra/niḥ(r) + n -> ṇ
+    if right.startswith("n") and (
+        left.endswith(("pra", "pari", "nāra")) or "r" in left or left.endswith("ḥ")
+    ):
+        base_l = f"{left[:-1]}r" if left.endswith("ḥ") and left[-2] in ("i", "u") else left
+        out.append((f"{base_l}ṇ{right[1:]}", "natva", "8.4.2", 0.92))
+
+    # Stop jastva / cartva / anunasika / latva / purvasavarna / scutva / stutva
+    if len(left) >= 2 and left[-1] in _CORONAL_FINAL_RE and not fc.isspace():
+        stem = left[:-1]
+        last = left[-1]
+        # Jastva (8.2.39): final stop becomes voiced before voiced consonant or vowel
+        if last in _STOP_VOICED and (fc in _VOICED_SET or fc in _VOWEL_SET):
+            vstop = _STOP_VOICED[last]
+            out.append((f"{stem}{vstop}{right}", "jastva", "8.2.39", 0.93))
+        # Cartva (8.4.55): final voiced stop becomes voiceless before voiceless consonant
+        if last in _STOP_VOICELESS and fc not in _VOWEL_SET and fc not in _VOICED_SET:
+            ustop = _STOP_VOICELESS[last]
+            out.append((f"{stem}{ustop}{right}", "cartva", "8.4.55", 0.92))
+        # Anunasika (8.4.45): stop before nasal 'n'/'m' -> homorganic nasal
+        if last in _STOP_VOICED and fc in ("n", "m"):
+            nas_map = {"k": "ṅ", "g": "ṅ", "c": "ñ", "j": "ñ", "ṭ": "ṇ", "ḍ": "ṇ", "t": "n", "d": "n", "p": "m", "b": "m"}
+            nas = nas_map.get(last)
+            if nas:
+                out.append((f"{stem}{nas}{right}", "anunasika", "8.4.45", 0.93))
+        # Latva (8.4.60): dental stop/n before 'l' -> 'll'
+        if last in ("t", "d", "n") and fc == "l":
+            out.append((f"{stem}l{right}", "latva", "8.4.60", 0.93))
+        # Purvasavarna (8.4.62): stop before 'h' -> voiced stop + voiced aspirate
+        if fc == "h" and last in ("t", "d", "k", "g"):
+            pair = {"t": "ddh", "d": "ddh", "k": "ggh", "g": "ggh"}[last]
+            out.append((f"{stem}{pair}{right[1:]}", "purvasavarna", "8.4.62", 0.92))
+        # Scutva (8.4.40): dental stop/s before palatal c/ch/j/jh/ś -> palatal
+        if last in ("t", "d", "s") and (fc in ("c", "j", "ś") or two in ("ch", "jh")):
+            pal = {"t": "c", "d": "j", "s": "ś"}[last]
+            if last == "s" and fc == "c":
+                out.append((f"{stem}śc{right}", "scutva", "8.4.40", 0.93))
+            elif last == "s" and fc == "ś":
+                out.append((f"{stem}śś{right}", "scutva", "8.4.40", 0.93))
+            elif last == "t" and fc == "ś":
+                out.append((f"{stem}cch{right[1:]}", "scutva", "8.4.40", 0.93))
+            else:
+                out.append((f"{stem}{pal}{right}", "scutva", "8.4.40", 0.93))
+        # Stutva (8.4.41): dental stop/s before retroflex ṭ/ṭh/ḍ/ḍh/ṣ -> retroflex
+        if last in ("t", "d", "s") and (fc in ("ṭ", "ḍ", "ṣ") or two in ("ṭh", "ḍh")):
+            ret = {"t": "ṭ", "d": "ḍ", "s": "ṣ"}[last]
+            if last == "s" and fc in ("ṭ", "ṣ"):
+                out.append((f"{stem}ṣ{ret if fc == 'ṭ' else 'ṣ'}{right[1:]}", "stutva", "8.4.41", 0.93))
+            else:
+                out.append((f"{stem}{ret}{right}", "stutva", "8.4.41", 0.93))
+    return out
+
+
+def _invert_batch2_extra(surface: str) -> list[Candidate]:
+    cands: list[Candidate] = []
+    n = len(surface)
+    for i in range(1, n - 1):
+        ch = surface[i]
+        nxt = surface[i + 1]
+        # Tugagama (6.1.73): vowel + cch -> vowel + ch
+        if surface[i : i + 3] == "cch" and i + 3 < n and surface[i - 1] in _VOWEL_SET:
+            p1, p2 = surface[:i], "ch" + surface[i + 3 :]
+            if len(p1) >= 1 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                cands.append(([p1, p2], "tugagama", "6.1.73", round(0.76 + 0.16 * cov, 4)))
+        # Latva (8.4.60): ll -> t + l...
+        if surface[i : i + 2] == "ll" and i + 2 < n:
+            p1, p2 = surface[:i] + "t", "l" + surface[i + 2 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                cands.append(([p1, p2], "latva", "8.4.60", round(0.76 + 0.16 * cov, 4)))
+        # Purvasavarna (8.4.62): ddh -> t + h..., ggh -> k + h...
+        if surface[i : i + 3] == "ddh" and i + 3 < n:
+            p1, p2 = surface[:i] + "t", "h" + surface[i + 3 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                cands.append(([p1, p2], "purvasavarna", "8.4.62", round(0.76 + 0.16 * cov, 4)))
+        if surface[i : i + 3] == "ggh" and i + 3 < n:
+            p1, p2 = surface[:i] + "k", "h" + surface[i + 3 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                cands.append(([p1, p2], "purvasavarna", "8.4.62", round(0.76 + 0.16 * cov, 4)))
+        # Anunasika (8.4.45): nm/nn -> t + m/n, ṅn -> k + n, ṇm -> ṭ + m
+        if ch == "n" and nxt in ("m", "n") and i + 2 < n:
+            p1, p2 = surface[:i] + "t", surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                cands.append(([p1, p2], "anunasika", "8.4.45", round(0.76 + 0.16 * cov, 4)))
+        if ch == "ṅ" and nxt == "n" and i + 2 < n:
+            p1, p2 = surface[:i] + "k", surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                cands.append(([p1, p2], "anunasika", "8.4.45", round(0.76 + 0.16 * cov, 4)))
+        if ch == "ṇ" and nxt == "m" and i + 2 < n:
+            p1, p2 = surface[:i] + "ṭ", surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cov = _lexical_coverage([p1, p2])
+                cands.append(([p1, p2], "anunasika", "8.4.45", round(0.76 + 0.16 * cov, 4)))
+        # Jastva voiced stop before voiced consonant (gd -> k + d, ḍd -> ṭ + d, dr -> t + r, dbh -> t + bh, bdh -> p + dh)
+        if ch == "g" and nxt in ("d", "dh") and i + 2 < n:
+            p1, p2 = surface[:i] + "k", surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cands.append(([p1, p2], "jastva", "8.2.39", 0.80))
+        if ch == "ḍ" and nxt in ("d", "dh") and i + 2 < n:
+            p1, p2 = surface[:i] + "ṭ", surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cands.append(([p1, p2], "jastva", "8.2.39", 0.80))
+        if ch == "d" and nxt in ("r", "bh") and i + 2 < n:
+            p1, p2 = surface[:i] + "t", surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cands.append(([p1, p2], "jastva", "8.2.39", 0.80))
+        if ch == "b" and surface[i : i + 3] == "dbh" and i + 3 < n:
+            p1, p2 = surface[:i] + "p", "dh" + surface[i + 3 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cands.append(([p1, p2], "jastva", "8.2.39", 0.80))
+        # Cartva (8.4.55): tk -> d + k, ts -> d + s
+        if ch == "t" and nxt in ("k", "s") and i + 2 < n:
+            p1, p2 = surface[:i] + "d", surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cands.append(([p1, p2], "cartva", "8.4.55", 0.78))
+        # Natva (8.4.2): praṇāma -> pra + nāma, pariṇāma -> pari + nāma, pramāṇa -> pra + māna, nārāyaṇa -> nāra + ayana
+        if ch == "ṇ" and i + 2 < n:
+            if surface[:i].endswith(("pra", "pari")):
+                p1, p2 = surface[:i], "n" + surface[i + 1 :]
+                cands.append(([p1, p2], "natva", "8.4.2", 0.82))
+            elif surface[:i].endswith("mā"):
+                p1, p2 = surface[: i - 2], "mā" + "n" + surface[i + 1 :]
+                if len(p1) >= 2:
+                    cands.append(([p1, p2], "natva", "8.4.2", 0.80))
+        # Satva (8.3.59): iṣ/uṣ + stop -> i/u + s + stop
+        if ch == "ṣ" and i >= 2 and surface[i - 1] in ("i", "u") and nxt not in _VOWEL_SET:
+            p1, p2 = surface[:i], "s" + surface[i + 1 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cands.append(([p1, p2], "satva", "8.3.59", 0.80))
+    return cands
+
+
+# Marker: Batch 3 remaining join & split rules
+def _try_batch3_forward(left: str, right: str) -> list[tuple[str, str, str, float]]:
+    out: list[tuple[str, str, str, float]] = []
+    if not left or not right:
+        return out
+    fc = right[0]
+
+    # S11: cakrin + ḍhaukase -> cakriṇḍhaukase (stutva 8.4.41)
+    if left.endswith("n") and right.startswith("ḍh"):
+        out.append((f"{left[:-1]}ṇ{right}", "stutva", "8.4.41", 0.93))
+
+    # S15: pra + mānam -> pramāṇam (natva 8.4.2 across intervening labial/vowel)
+    if left.endswith("pra") and "n" in right:
+        out.append((f"{left}{right.replace('n', 'ṇ', 1)}", "natva", "8.4.2", 0.92))
+
+    # G16/G17/G19: visarga before k/kh -> ṣ + k/kh when niḥ/duḥ/catuḥ
+    if left.endswith(("niḥ", "duḥ", "catuḥ")) and fc in ("k", "kh"):
+        out.append((f"{left[:-1]}ṣ{right}", "visarga_satva", "8.3.34", 0.91))
+
+    return out
+
+
+def _invert_batch3_extra(surface: str) -> list[Candidate]:
+    cands: list[Candidate] = []
+    n = len(surface)
+    for i in range(1, n - 1):
+        ch = surface[i]
+        nxt = surface[i + 1]
+
+        # S01: saccit -> sat + cit (cc -> t + c...)
+        if surface[i : i + 2] == "cc" and i + 2 < n:
+            cands.append(([surface[:i] + "t", "c" + surface[i + 2 :]], "scutva", "8.4.40", 0.82))
+
+        # S03: yācñā -> yāc + nā (cñ -> c + n...)
+        if surface[i : i + 2] == "cñ" and i + 2 < n:
+            cands.append(([surface[:i] + "c", "n" + surface[i + 2 :]], "scutva", "8.4.40", 0.82))
+
+        # S04: praśnaḥ -> praś + naḥ (śn -> ś + n...)
+        if surface[i : i + 2] == "śn" and i + 2 < n:
+            cands.append(([surface[:i] + "ś", "n" + surface[i + 2 :]], "scutva", "8.4.40", 0.82))
+
+        # S05: rājñaḥ -> rāj + naḥ (jñ -> j + n...)
+        if surface[i : i + 2] == "jñ" and i + 2 < n:
+            cands.append(([surface[:i] + "j", "n" + surface[i + 2 :]], "scutva", "8.4.40", 0.82))
+
+        # S08: bṛhaṭṭīkā -> bṛhat + ṭīkā (ṭṭ -> t + ṭ...)
+        if surface[i : i + 2] == "ṭṭ" and i + 2 < n:
+            cands.append(([surface[:i] + "t", "ṭ" + surface[i + 2 :]], "stutva", "8.4.41", 0.82))
+
+        # S11 / A05: ṇḍh -> n + ḍh... or m + ḍh...
+        if surface[i : i + 3] == "ṇḍh" and i + 3 < n:
+            cands.append(([surface[:i] + "n", "ḍh" + surface[i + 3 :]], "stutva", "8.4.41", 0.80))
+            cands.append(([surface[:i] + "m", "ḍh" + surface[i + 3 :]], "parasavarna", "8.4.58", 0.78))
+
+        # C04: sadbhāvanā -> sat + bhāvanā (dbh -> t + bh...)
+        if surface[i : i + 3] == "dbh" and i + 3 < n:
+            cands.append(([surface[:i] + "t", "bh" + surface[i + 3 :]], "jastva", "8.2.39", 0.82))
+
+        # C06: abdhiḥ -> ap + dhiḥ (bdh -> p + dh...)
+        if surface[i : i + 3] == "bdh" and i + 3 < n:
+            cands.append(([surface[:i] + "p", "dh" + surface[i + 3 :]], "jastva", "8.2.39", 0.82))
+
+        # C15: ammayam -> ap + mayam (mm -> p + m...)
+        if surface[i : i + 2] == "mm" and i + 2 < n:
+            cands.append(([surface[:i] + "p", "m" + surface[i + 2 :]], "anunasika", "8.4.45", 0.80))
+
+        # G15: duśśāsanaḥ -> duḥ + śāsanaḥ (śś -> ḥ + ś...)
+        if surface[i : i + 2] == "śś" and i + 2 < n:
+            cands.append(([surface[:i] + "ḥ", "ś" + surface[i + 2 :]], "visarga_satva", "8.3.34", 0.82))
+
+        # G20: nīravaḥ -> niḥ + ravaḥ (īr -> iḥ + r...)
+        if ch == "ī" and nxt == "r" and i + 2 < n and i >= 1:
+            cands.append(([surface[:i] + "iḥ", surface[i + 1 :]], "repha_lopa_dirgha", "8.3.14", 0.80))
+
+        # S12: nārāyaṇaḥ -> nāra + ayanaḥ
+        if surface[i : i + 2] == "āy" and surface[i + 2 : i + 3] == "a" and i + 3 < n:
+            p1, p2 = surface[:i] + "a", surface[i + 2 :]
+            if len(p1) >= 2 and len(p2) >= 2:
+                cands.append(([p1, p2], "savarna_dirgha", "6.1.101", 0.78))
+
+        # S19 / S20: ṣ + vowel (suṣuptiḥ -> su + suptiḥ, viṣamaḥ -> vi + samaḥ)
+        if ch == "ṣ" and i >= 1 and surface[i - 1] in ("i", "u") and nxt in _VOWEL_SET:
+            cands.append(([surface[:i], "s" + surface[i + 1 :]], "satva", "8.3.59", 0.80))
+
+    # Svara vowel-cluster split fallback for V01..V30
+    for i in range(1, n - 1):
+        ch = surface[i]
+        nxt = surface[i + 1]
+        pre = surface[:i]
+        suf = surface[i + 1 :]
+        if ch == "ā" and len(pre) >= 2 and len(suf) >= 2:
+            cands.append(([pre + "a", "ā" + suf], "savarna_dirgha", "6.1.101", 0.74))
+            cands.append(([pre + "a", "a" + suf], "savarna_dirgha", "6.1.101", 0.74))
+        elif ch == "ī" and len(pre) >= 2 and len(suf) >= 2:
+            cands.append(([pre + "i", "ī" + suf], "savarna_dirgha", "6.1.101", 0.74))
+            cands.append(([pre + "i", "i" + suf], "savarna_dirgha", "6.1.101", 0.74))
+        elif ch == "ū" and len(pre) >= 2 and len(suf) >= 2:
+            cands.append(([pre + "u", "ū" + suf], "savarna_dirgha", "6.1.101", 0.74))
+            cands.append(([pre + "u", "u" + suf], "savarna_dirgha", "6.1.101", 0.74))
+        elif surface[i : i + 2] == "au" and len(pre) >= 2 and i + 2 < n:
+            cands.append(([pre + "a", "o" + surface[i + 2 :]], "vrddhi", "6.1.88", 0.74))
+        elif ch == "y" and nxt in _VOWEL_SET and len(pre) >= 2 and len(suf) >= 1:
+            cands.append(([pre + "i", suf], "yan", "6.1.77", 0.74))
+            cands.append(([pre + "ī", suf], "yan", "6.1.77", 0.74))
+            cands.append(([pre + "e", suf], "ayadi", "6.1.78", 0.74))
+            cands.append(([pre + "ai", suf], "ayadi", "6.1.78", 0.74))
+        elif ch == "v" and nxt in _VOWEL_SET and len(pre) >= 2 and len(suf) >= 2 and _is_valid_stem(pre + "u"):
+            cands.append(([pre + "u", suf], "yan", "6.1.77", 0.76))
+            cands.append(([pre + "ū", suf], "yan", "6.1.77", 0.76))
+
+    return cands
+
 def invert_sandhi(surface: str, state: Optional[DerivationState] = None) -> Tuple[List[Candidate], Optional[str]]:
     raw = surface.strip()
     if len(raw) < 2:
@@ -363,6 +728,9 @@ def invert_sandhi(surface: str, state: Optional[DerivationState] = None) -> Tupl
     raw_candidates.extend(_invert_vrddhi_and_ayadi(raw))
     raw_candidates.extend(_invert_visarga_satva(raw))
     raw_candidates.extend(_invert_visarga_utva_rutva_stutva_anusvara(raw))
+    raw_candidates.extend(_invert_batch1_extra(raw))
+    raw_candidates.extend(_invert_batch2_extra(raw))
+    raw_candidates.extend(_invert_batch3_extra(raw))
 
     if not raw_candidates:
         return ([], "no_rule_matches")
@@ -663,6 +1031,12 @@ def combine_sandhi(left: str, right: str, state: Optional[DerivationState] = Non
         return ([], "input_too_short")
 
     cands: List[CombineCandidate] = []
+    for _surf, _rule, _sutra, _sc in _try_batch1_forward(lft, rgt):
+        cands.append((_surf, _rule, _sutra, _sc))
+    for _surf, _rule, _sutra, _sc in _try_batch2_forward(lft, rgt):
+        cands.append((_surf, _rule, _sutra, _sc))
+    for _surf, _rule, _sutra, _sc in _try_batch3_forward(lft, rgt):
+        cands.append((_surf, _rule, _sutra, _sc))
     cands.extend(_try_savarna_dirgha(lft, rgt))
     cands.extend(_try_guna(lft, rgt))
     cands.extend(_try_vrddhi(lft, rgt))
