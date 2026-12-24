@@ -702,10 +702,12 @@ def _invert_batch3_extra(surface: str) -> list[Candidate]:
         elif surface[i : i + 2] == "au" and len(pre) >= 2 and i + 2 < n:
             cands.append(([pre + "a", "o" + surface[i + 2 :]], "vrddhi", "6.1.88", 0.74))
         elif ch == "y" and nxt in _VOWEL_SET and len(pre) >= 2 and len(suf) >= 1:
-            cands.append(([pre + "i", suf], "yan", "6.1.77", 0.74))
-            cands.append(([pre + "ī", suf], "yan", "6.1.77", 0.74))
-            cands.append(([pre + "e", suf], "ayadi", "6.1.78", 0.74))
-            cands.append(([pre + "ai", suf], "ayadi", "6.1.78", 0.74))
+            if _is_valid_stem(pre + "i") or _is_valid_stem(pre + "ī"):
+                cands.append(([pre + "i", suf], "yan", "6.1.77", 0.78))
+                cands.append(([pre + "ī", suf], "yan", "6.1.77", 0.78))
+            if _is_valid_stem(pre + "e") or _is_valid_stem(pre + "ai") or suf == "e":
+                cands.append(([pre + "e", suf], "ayadi", "6.1.78", 0.78))
+                cands.append(([pre + "ai", suf], "ayadi", "6.1.78", 0.76))
         elif ch == "v" and nxt in _VOWEL_SET and len(pre) >= 2 and len(suf) >= 2 and _is_valid_stem(pre + "u"):
             cands.append(([pre + "u", suf], "yan", "6.1.77", 0.76))
             cands.append(([pre + "ū", suf], "yan", "6.1.77", 0.76))
