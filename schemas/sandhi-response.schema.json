@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aigaane.in/schemas/sandhi-response.schema.json",
+  "title": "Aigaane Sandhi Join and Split Response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mode",
+    "input",
+    "status",
+    "engine_meta",
+    "ambiguity",
+    "trace"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "mode": { "type": "string", "enum": ["join", "split"] },
+    "input": { "$ref": "#/$defs/InputSpec" },
+    "status": {
+      "type": "string",
+      "enum": [
+        "rule_applied",
+        "resolved_single",
+        "resolved_ambiguous",
+        "no_rule_matches",
+        "phase_blocked",
+        "invalid_input"
+      ]
+    },
+    "engine_meta": { "$ref": "#/$defs/EngineMeta" },
+    "ambiguity": { "$ref": "#/$defs/AmbiguityMeta" },
+    "join_result": {
+      "oneOf": [{ "$ref": "#/$defs/JoinResult" }, { "type": "null" }]
+    },
+    "split_candidates": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/SplitCandidate" }
+    },
+    "trace": { "$ref": "#/$defs/TraceInfo" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "mode": { "const": "join" } } },
+      "then": {
+        "required": ["join_result"],
+        "properties": {
+          "join_result": { "$ref": "#/$defs/JoinResult" },
+          "split_candidates": { "type": "array", "maxItems": 0 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "split" } } },
+      "then": {
+        "required": ["split_candidates"],
+        "properties": {
+          "join_result": { "type": "null" },
+          "split_candidates": { "type": "array", "minItems": 0 }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "InputSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["script", "normalization"],
+      "properties": {
+        "script": { "type": "string", "enum": ["iast", "devanagari", "slp1"] },
+        "normalization": { "type": "string", "const": "NFC" },
+        "left": { "type": ["string", "null"], "minLength": 1 },
+        "right": { "type": ["string", "null"], "minLength": 1 },
+        "compound": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+    "EngineMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine_version", "ruleset_version", "scope_constraints", "deterministic"],
+      "properties": {
+        "engine_version": { "type": "string", "minLength": 1 },
+        "ruleset_version": { "type": "string", "minLength": 1 },
+        "git_commit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7,40}$" },
+        "scope_constraints": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["1.4.2", "6.4.22", "8.2.1", "6.1.86"] },
+          "uniqueItems": true
+        },
+        "deterministic": { "type": "boolean", "const": true }
+      }
+    },
+    "SutraProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sutra_id", "sutra_name", "operation", "verification_tier", "provenance_note", "round_trip_verified"],
+      "properties": {
+        "sutra_id": { "type": "string", "pattern": "^[1-8]\\.[1-4]\\.[0-9]+[a-z0-9-]*$" },
+        "sutra_name": { "type": "string", "minLength": 1 },
+        "operation": {
+          "type": "string",
+          "enum": ["guna", "vrddhi", "savarna_dirgha", "yan", "ayavayava", "none", "other"]
+        },
+        "verification_tier": {
+          "type": "string",
+          "enum": ["golden_case", "deterministic_unverified", "phase_blocked"]
+        },
+        "provenance_note": { "type": "string", "minLength": 1 },
+        "round_trip_verified": { "type": "boolean" }
+      }
+    },
+    "LexiconEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["left_attested", "right_attested", "left_canonical", "right_canonical", "corpus_frequency_tier"],
+      "properties": {
+        "left_attested": { "type": "boolean" },
+        "right_attested": { "type": "boolean" },
+        "left_canonical": { "type": "boolean" },
+        "right_canonical": { "type": "boolean" },
+        "corpus_frequency_tier": { "type": "integer", "minimum": 0, "maximum": 3 }
+      }
+    },
+    "ScoreBreakdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base_round_trip", "left_attestation", "right_attestation", "corpus_tier_bonus", "ambiguity_penalty"],
+      "properties": {
+        "base_round_trip": { "type": "number", "minimum": 0, "maximum": 1 },
+        "left_attestation": { "type": "number", "minimum": 0, "maximum": 1 },
+        "right_attestation": { "type": "number", "minimum": 0, "maximum": 1 },
+        "corpus_tier_bonus": { "type": "number", "minimum": 0, "maximum": 1 },
+        "ambiguity_penalty": { "type": "number", "minimum": -1, "maximum": 0 }
+      }
+    },
+    "JoinResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["combined", "iast", "devanagari", "slp1", "sutra"],
+      "properties": {
+        "combined": { "type": "string", "minLength": 1 },
+        "iast": { "type": "string", "minLength": 1 },
+        "devanagari": { "type": "string", "minLength": 1 },
+        "slp1": { "type": "string", "minLength": 1 },
+        "sutra": { "$ref": "#/$defs/SutraProvenance" }
+      }
+    },
+    "SplitCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rank", "left", "right", "confidence", "sutra", "lexicon", "score_breakdown"],
+      "properties": {
+        "rank": { "type": "integer", "minimum": 1 },
+        "left": { "type": "string", "minLength": 1 },
+        "right": { "type": "string", "minLength": 1 },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "sutra": { "$ref": "#/$defs/SutraProvenance" },
+        "lexicon": { "$ref": "#/$defs/LexiconEvidence" },
+        "score_breakdown": { "$ref": "#/$defs/ScoreBreakdown" }
+      }
+    },
+    "AmbiguityMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["is_ambiguous", "candidate_count", "ambiguity_reason", "alternatives_present"],
+      "properties": {
+        "is_ambiguous": { "type": "boolean" },
+        "candidate_count": { "type": "integer", "minimum": 0 },
+        "ambiguity_reason": {
+          "type": "string",
+          "enum": ["none", "multiple_valid_splits", "savarna_vowel_length_variants", "no_matching_split_rule"]
+        },
+        "alternatives_present": { "type": "boolean" }
+      }
+    },
+    "TraceInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "steps"],
+      "properties": {
+        "summary": { "type": "string", "minLength": 1 },
+        "steps": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    }
+  }
+}

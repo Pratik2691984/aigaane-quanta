@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aigaane.in/schemas/sandhi-batch-audit-report.schema.json",
+  "title": "Aigaane Sandhi Batch Audit Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_version",
+    "generated_at_utc",
+    "active_filter",
+    "engine_meta",
+    "provenance_note",
+    "summary",
+    "cases"
+  ],
+  "properties": {
+    "report_version": { "type": "string", "const": "1.0.0" },
+    "generated_at_utc": { "type": "string", "format": "date-time" },
+    "active_filter": { "type": "string", "enum": ["all", "pass", "fail", "ambiguous"] },
+    "engine_meta": { "$ref": "#/$defs/EngineMeta" },
+    "provenance_note": { "type": "string", "minLength": 1 },
+    "summary": { "$ref": "#/$defs/AuditSummary" },
+    "cases": { "type": "array", "items": { "$ref": "#/$defs/AuditCaseRecord" } }
+  },
+  "$defs": {
+    "EngineMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine_version", "ruleset_version", "scope_constraints", "deterministic"],
+      "properties": {
+        "engine_version": { "type": "string", "minLength": 1 },
+        "ruleset_version": { "type": "string", "minLength": 1 },
+        "git_commit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7,40}$" },
+        "scope_constraints": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["1.4.2", "6.4.22", "8.2.1", "6.1.86"] },
+          "uniqueItems": true
+        },
+        "deterministic": { "type": "boolean", "const": true }
+      }
+    },
+    "AuditSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_cases", "passed", "failed", "ambiguous", "pass_rate"],
+      "properties": {
+        "total_cases": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "ambiguous": { "type": "integer", "minimum": 0 },
+        "pass_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "CaseInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["left", "right", "compound"],
+      "properties": {
+        "left": { "type": ["string", "null"] },
+        "right": { "type": ["string", "null"] },
+        "compound": { "type": ["string", "null"] }
+      }
+    },
+    "ExpectedOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "sutra_id"],
+      "properties": {
+        "status": { "type": "string", "minLength": 1 },
+        "combined": { "type": "string", "minLength": 1 },
+        "top_pair": { "type": "string", "minLength": 1 },
+        "sutra_id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ActualOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "sutra_id", "verification_tier"],
+      "properties": {
+        "status": { "type": "string", "minLength": 1 },
+        "combined": { "type": "string" },
+        "top_pair": { "type": "string", "minLength": 1 },
+        "sutra_id": { "type": "string", "minLength": 1 },
+        "candidate_count": { "type": "integer", "minimum": 0 },
+        "verification_tier": {
+          "type": "string",
+          "enum": ["golden_case", "deterministic_unverified", "phase_blocked"]
+        }
+      }
+    },
+    "AmbiguityRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["is_ambiguous", "candidate_count", "ambiguity_reason", "alternatives_present"],
+      "properties": {
+        "is_ambiguous": { "type": "boolean" },
+        "candidate_count": { "type": "integer", "minimum": 0 },
+        "ambiguity_reason": {
+          "type": "string",
+          "enum": [
+            "none",
+            "multiple_valid_splits",
+            "savarna_vowel_length_variants",
+            "yan_semivowel_variants",
+            "vrddhi_diphthong_variants",
+            "no_matching_split_rule"
+          ]
+        },
+        "alternatives_present": { "type": "boolean" }
+      }
+    },
+    "AuditCaseRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case_id", "mode", "input", "passed", "expected", "actual", "ambiguity"],
+      "properties": {
+        "case_id": { "type": "integer", "minimum": 1 },
+        "mode": { "type": "string", "enum": ["join", "split"] },
+        "input": { "$ref": "#/$defs/CaseInput" },
+        "passed": { "type": "boolean" },
+        "expected": { "$ref": "#/$defs/ExpectedOutcome" },
+        "actual": { "$ref": "#/$defs/ActualOutcome" },
+        "ambiguity": { "$ref": "#/$defs/AmbiguityRecord" }
+      }
+    }
+  }
+}
