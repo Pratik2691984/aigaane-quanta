@@ -29,7 +29,8 @@ _KNOWN_STEMS = {
     "gacchati", "tat", "tvam", "nara", "īśa", "īśaḥ", "sarva",
     "īśvara", "īśvaraḥ", "sā", "te", "pitṛ", "ājñā", "sat",
     "jana", "janaḥ", "rāmāya", "gaṇa",
-    "nadī", "vadhu", "vadhū", "uttama", "uttamaḥ"
+    "nadī", "vadhu", "vadhū", "uttama", "uttamaḥ",
+    "vidyā", "vidya", "iva"
 }
 
 def _is_valid_stem(pada: str) -> bool:
