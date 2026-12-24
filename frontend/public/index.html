@@ -567,8 +567,8 @@
           <span class="badge">Aṣṭādhyāyī · Sandhi</span>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;" role="group" aria-label="Sandhi mode">
-          <button type="button" class="btn-primary" id="sandhi-mode-join" aria-pressed="true">Join (Sandhi)</button>
-          <button type="button" class="btn-secondary" id="sandhi-mode-split" aria-pressed="false">Split (Sandhi-viccheda)</button>
+          <button type="button" class="btn-primary" id="sandhi-mode-join" data-mode="join" aria-pressed="true">Join (Sandhi)</button>
+          <button type="button" class="btn-secondary" id="sandhi-mode-split" data-mode="split" aria-pressed="false">Split (Sandhi-viccheda)</button>
         </div>
         <div id="sandhi-join-pane">
           <div class="controls">
@@ -1028,6 +1028,220 @@
           });
         }
       }
+
+      let activeSandhiMode = "join";
+
+      function normalizeSandhiSplitCandidates(data) {
+        if (Array.isArray(data?.candidates) && data.candidates.length > 0) {
+          return data.candidates.map((item) => {
+            if (Array.isArray(item?.split) && item.split.length >= 2) {
+              return {
+                left: String(item.split[0] ?? ""),
+                right: String(item.split[1] ?? ""),
+                rule: item.rule ? String(item.rule) : null,
+                sutra: item.sutra ? String(item.sutra) : null,
+                score: typeof item.score === "number" ? item.score : null,
+              };
+            }
+            const segs = Array.isArray(item?.segments) ? item.segments : [];
+            return {
+              left: String(item?.left ?? segs[0] ?? ""),
+              right: String(item?.right ?? segs[1] ?? ""),
+              rule: item?.rule ? String(item.rule) : null,
+              sutra: item?.sutra ? String(item.sutra) : null,
+              score: typeof item?.score === "number" ? item.score : null,
+            };
+          }).filter((c) => c.left || c.right);
+        }
+        if (Array.isArray(data?.split) && data.split.length >= 2) {
+          return [{
+            left: String(data.split[0] ?? ""),
+            right: String(data.split[1] ?? ""),
+            rule: data.rule ? String(data.rule) : null,
+            sutra: data.sutra ? String(data.sutra) : null,
+            score: typeof data.score === "number" ? data.score : null,
+          }];
+        }
+        return [];
+      }
+
+      async function splitSandhi(surface) {
+        const clean = String(surface ?? "").trim().normalize("NFC");
+        if (!clean) {
+          return { status: "UNRESOLVED", candidates: [], error: "empty input" };
+        }
+        try {
+          const base = resolveSandhiApiBase();
+          const res = await fetch(`${base}/api/v3/sandhi/split`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json; charset=utf-8" },
+            body: JSON.stringify({ surface: clean, max_candidates: 5 }),
+          });
+          if (!res.ok) {
+            return { status: "UNRESOLVED", candidates: [], error: `HTTP ${res.status}` };
+          }
+          const data = await res.json();
+          const cands = normalizeSandhiSplitCandidates(data);
+          if (!cands.length) {
+            const genStatus = data?.gen_status || data?.status || "no_rule_matches";
+            return {
+              status: "UNRESOLVED",
+              candidates: [],
+              error: `No verified inverse split candidate in current deterministic rules (gen status: ${genStatus})`,
+            };
+          }
+          const hasChange = cands.some((c) => `${c.left}${c.right}` !== clean);
+          return {
+            status: hasChange ? "CANDIDATES_FOUND" : "UNCHANGED",
+            candidates: cands,
+            error: null,
+          };
+        } catch (err) {
+          return { status: "UNRESOLVED", candidates: [], error: String(err) };
+        }
+      }
+
+      function attachCopyHandler(btnId, getTextFn) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        btn.addEventListener("click", async () => {
+          const val = getTextFn();
+          if (!val) return;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(val);
+            } else {
+              const ta = document.createElement("textarea");
+              ta.value = val;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              ta.remove();
+            }
+            btn.textContent = "Copied";
+            window.setTimeout(() => { btn.textContent = "Copy result"; }, 1500);
+          } catch (_) {
+            btn.textContent = "Copy failed";
+            window.setTimeout(() => { btn.textContent = "Copy result"; }, 1500);
+          }
+        });
+      }
+
+      async function renderSandhiSplit() {
+        const inputEl = document.getElementById("sandhi-split-input");
+        const resultEl = document.getElementById("sandhi-result");
+        if (!inputEl || !resultEl) return;
+        const clean = String(inputEl.value ?? "").trim().normalize("NFC");
+        if (!clean) {
+          resultEl.innerHTML =
+            `<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">` +
+            `<div><strong style="color: var(--text-main);">—</strong> <span class="sutra-pill">UNRESOLVED</span></div>` +
+            `</div>` +
+            `<div style="margin-top: 6px; font-size: 0.84rem;">Empty input · Status: <code>UNRESOLVED</code></div>` +
+            `<div class="trace-box">Split trace: "" → empty input [UNRESOLVED]</div>`;
+          return;
+        }
+        const res = await splitSandhi(clean);
+        const top = res.candidates[0] || null;
+        const topPair = top ? `${top.left} + ${top.right}` : "";
+        const topRuleText = top ? (formatSandhiRuleLabel(top.rule) || top.rule || "") : (res.error || res.status);
+        const topSutraPill = top?.sutra
+          ? `<span class="sutra-pill">Sūtra ${esc(top.sutra)}</span>`
+          : `<span class="sutra-pill">${esc(res.status)}</span>`;
+        const scorePart = top && typeof top.score === "number" ? ` · score ${esc(top.score.toFixed(2))}` : "";
+
+        const candHtml = res.candidates.map((c, idx) => {
+          const pair = `${esc(c.left)} + ${esc(c.right)}`;
+          const rLabel = esc(formatSandhiRuleLabel(c.rule) || c.rule || "rule");
+          const sBadge = c.sutra ? `<span class="sutra-pill">Sūtra ${esc(c.sutra)}</span>` : "";
+          const scText = typeof c.score === "number" ? ` · score ${esc(c.score.toFixed(2))}` : "";
+          return `<div style="padding: 6px 8px; border-top: 1px solid var(--border); font-size: 0.84rem;">` +
+            `<strong>#${idx + 1} ${pair}</strong> ${sBadge} · ${rLabel}${scText}` +
+            `</div>`;
+        }).join("");
+
+        const traceSummary = top
+          ? `"${esc(clean)}" → ${esc(topPair)} (${esc(topRuleText)}${top?.sutra ? `, ${esc(top.sutra)}` : ""}) [${esc(res.status)}]`
+          : `"${esc(clean)}" → ${esc(res.error || "no split candidates")} [${esc(res.status)}]`;
+
+        resultEl.innerHTML =
+          `<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">` +
+          `<div><strong style="color: var(--text-main); font-size: 1.04rem;">${esc(topPair || clean)}</strong> ${topSutraPill} <span style="font-size: 0.8rem; color: var(--text-muted);">${esc(String(res.candidates.length))} candidate${res.candidates.length === 1 ? "" : "s"}</span></div>` +
+          (topPair ? `<button type="button" class="btn-secondary" id="sandhi-split-copy-btn" style="padding: 4px 10px; font-size: 0.78rem;">Copy result</button>` : ``) +
+          `</div>` +
+          `<div style="margin-top: 6px; font-size: 0.84rem;">${esc(topRuleText)}${scorePart} · Status: <code>${esc(res.status)}</code>${topPair ? ` · Dev: ${esc(toDev(topPair))} · SLP1: <code>${esc(toSlp1(topPair))}</code>` : ``}</div>` +
+          (candHtml ? `<div style="margin-top: 8px;">${candHtml}</div>` : ``) +
+          `<div class="trace-box">Split trace: ${traceSummary}</div>`;
+
+        attachCopyHandler("sandhi-split-copy-btn", () => topPair);
+      }
+
+      function setSandhiMode(mode) {
+        activeSandhiMode = mode === "split" ? "split" : "join";
+        const joinBtn = document.getElementById("sandhi-mode-join");
+        const splitBtn = document.getElementById("sandhi-mode-split");
+        const joinPane = document.getElementById("sandhi-join-pane");
+        const splitPane = document.getElementById("sandhi-split-pane");
+        const isSplit = activeSandhiMode === "split";
+        if (joinBtn) {
+          joinBtn.className = isSplit ? "btn-secondary" : "btn-primary";
+          joinBtn.setAttribute("aria-pressed", String(!isSplit));
+        }
+        if (splitBtn) {
+          splitBtn.className = isSplit ? "btn-primary" : "btn-secondary";
+          splitBtn.setAttribute("aria-pressed", String(isSplit));
+        }
+        if (joinPane) joinPane.style.display = isSplit ? "none" : "";
+        if (splitPane) splitPane.style.display = isSplit ? "" : "none";
+        if (isSplit) {
+          const splitInput = document.getElementById("sandhi-split-input");
+          if (splitInput && typeof lastInput !== "undefined") lastInput = splitInput;
+          renderSandhiSplit();
+        } else {
+          const p1Input = document.getElementById("sandhi-p1");
+          if (p1Input && typeof lastInput !== "undefined") lastInput = p1Input;
+          renderSandhi();
+        }
+      }
+
+      (function initSandhiSplitControls() {
+        const joinBtn = document.getElementById("sandhi-mode-join");
+        const splitBtn = document.getElementById("sandhi-mode-split");
+        const splitInput = document.getElementById("sandhi-split-input");
+        const splitBtnRun = document.getElementById("sandhi-split-btn");
+        if (joinBtn) joinBtn.addEventListener("click", () => setSandhiMode("join"));
+        if (splitBtn) splitBtn.addEventListener("click", () => setSandhiMode("split"));
+        if (splitInput) {
+          splitInput.addEventListener("focus", () => {
+            if (typeof lastInput !== "undefined") lastInput = splitInput;
+          });
+          splitInput.addEventListener("click", () => {
+            if (typeof lastInput !== "undefined") lastInput = splitInput;
+          });
+          splitInput.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") {
+              ev.preventDefault();
+              renderSandhiSplit();
+            }
+          });
+        }
+        if (splitBtnRun) {
+          splitBtnRun.addEventListener("click", () => {
+            if (splitInput && typeof lastInput !== "undefined") lastInput = splitInput;
+            renderSandhiSplit();
+          });
+        }
+        document.querySelectorAll(".sandhi-split-preset").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const surf = btn.getAttribute("data-surface") || "";
+            if (splitInput) {
+              splitInput.value = surf;
+              if (typeof lastInput !== "undefined") lastInput = splitInput;
+            }
+            setSandhiMode("split");
+          });
+        });
+      })();
 
       const GOLDEN = [
         ["a", "i", "e", "6.1.87"],
