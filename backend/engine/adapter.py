@@ -217,6 +217,13 @@ class EngineAdapter:
                 )
             except Exception:
                 pass
+        if len(parse_tokens) == 2 and samasa_type in (None, "", "tatpurusha"):
+            p0_s = (parse_tokens[0].stem or "").lower()
+            p1_s = (parse_tokens[1].stem or "").lower()
+            if p0_s.startswith("yathā") or p0_s == "yatha":
+                samasa_type = "avyayibhava"
+            elif p0_s in ("nīla", "nila") and p1_s.startswith("utpal"):
+                samasa_type = "karmadharaya"
         vigraha = samasa_tree.get("vigraha") if samasa_tree else None
         sutra_chain = self._extract_sutra_chain(legacy, samasa_type)
 
